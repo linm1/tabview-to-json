@@ -84,7 +84,9 @@ def _apply_where(rows: list[dict], expr: str) -> list[dict]:
     for row in rows:
         try:
             # Build a flat namespace from the row — column names become variables
+            # Also expose `row` itself so callers can use row.get(col, default)
             ns = dict(row)
+            ns["row"] = row
             safe_builtins = {"float": float, "int": int, "str": str, "bool": bool, "len": len, "abs": abs, "round": round}
             if eval(expr, {"__builtins__": safe_builtins}, ns):  # noqa: S307 — controlled eval
                 out.append(row)
@@ -145,9 +147,6 @@ def main() -> None:
            "--port", str(port), "--no-open"]
     if args.sheet is not None:
         cmd += ["--sheet", args.sheet]
-    if args.limit is not None:
-        cmd += ["--limit", str(args.limit)]
-
     # Start server
     proc = subprocess.Popen(
         cmd,
@@ -200,6 +199,10 @@ def main() -> None:
             sheet_name = sheets[0]
             target_rows = data[sheet_name]
             sheet_label = sheet_name
+
+        # Apply limit (before filter for discovery, semantically "first N rows")
+        if args.limit is not None:
+            target_rows = target_rows[: args.limit]
 
         # Apply WHERE filter
         if args.where:

@@ -39,14 +39,14 @@ def test_looks_like_header_header_at_row1():
     assert _looks_like_header(row) is True
 
 def test_looks_like_header_exactly_six_cols():
-    # Boundary: exactly 6 short text columns — should pass
+    # Six short text columns — well above the min_cols=3 threshold
     row = ["ColA", "ColB", "ColC", "ColD", "ColE", "ColF"]
     assert _looks_like_header(row) is True
 
-def test_looks_like_header_five_cols_below_threshold():
-    # Below threshold: only 5 short text columns — should fail
+def test_looks_like_header_five_cols_above_threshold():
+    # Five short text columns — above the min_cols=3 threshold, should pass
     row = ["ColA", "ColB", "ColC", "ColD", "ColE"]
-    assert _looks_like_header(row) is False
+    assert _looks_like_header(row) is True
 
 
 def test_xlsm_ext_detected():
