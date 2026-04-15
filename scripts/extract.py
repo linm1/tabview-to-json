@@ -120,6 +120,11 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None, metavar="N",
                     help="Stop after N records (useful for column discovery)")
     ap.add_argument("--port", type=int, default=0, help="Server port (0 = auto-detect free port)")
+    hdr_group = ap.add_mutually_exclusive_group()
+    hdr_group.add_argument("--raw-top", type=float, default=None, metavar="PCT",
+                           help="Return first PCT%% of rows as raw arrays (no header detection); min 10 rows.")
+    hdr_group.add_argument("--header-row", type=int, default=None, metavar="N",
+                           help="Use row N (1-based) as header, bypassing auto-detection.")
     ap.add_argument("--view", action="store_true",
                     help="After extraction, open result.json in the localhost viewer (requires --out)")
     args = ap.parse_args()
@@ -147,6 +152,10 @@ def main() -> None:
            "--port", str(port), "--no-open"]
     if args.sheet is not None:
         cmd += ["--sheet", args.sheet]
+    if args.raw_top is not None:
+        cmd += ["--raw-top", str(args.raw_top)]
+    if args.header_row is not None:
+        cmd += ["--header-row", str(args.header_row)]
     # Start server
     proc = subprocess.Popen(
         cmd,
@@ -166,9 +175,28 @@ def main() -> None:
         # Fetch data
         payload = _fetch_data(port)
 
+        # Raw probe mode: server set __raw__ sentinel — output raw rows directly.
+        # Skip sheet resolution, --where, --cols, --limit (meaningless without a header).
+        data = payload.get("data", {})
+        if data.get("__raw__"):
+            raw_rows = [v for k, v in data.items() if k != "__raw__"]
+            # Flatten: each value is the raw list for a sheet (usually one sheet)
+            flat: list = []
+            for sheet_rows in raw_rows:
+                if isinstance(sheet_rows, list):
+                    flat.extend(sheet_rows)
+            indent = args.indent if args.indent > 0 else None
+            output = json.dumps(flat, indent=indent, ensure_ascii=False)
+            if args.out:
+                out_path = Path(args.out)
+                out_path.write_text(output, encoding="utf-8")
+                print(f"[extract] raw probe: {len(flat)} rows → {out_path}", file=sys.stderr)
+            else:
+                print(output)
+            return
+
         # Resolve sheet
         sheets = payload.get("sheets")
-        data = payload.get("data", {})
 
         if sheets is None:
             # CSV uses key ""; xlsx with single --sheet uses the sheet name as key
