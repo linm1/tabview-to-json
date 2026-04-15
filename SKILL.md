@@ -171,7 +171,7 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 | `.xls` | None | Open in Excel and Save As `.xlsx` first |
 
 > **Header auto-detection:** Headers at non-row-1 positions are detected automatically.
-> The first row with ≥ 6 non-empty short-string cells (≤ 40 chars each) is used as the header.
+> The first row with ≥ 3 non-empty short-string cells (≤ 40 chars each) is used as the header.
 > Metadata and preamble rows above it are skipped silently.
 > For files where column names are unknown, use the two-pass extraction workflow (see `agent.md`).
 

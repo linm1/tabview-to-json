@@ -139,7 +139,12 @@ def _is_numeric(s: str) -> bool:
         return False
 
 
-def _looks_like_header(flat: list, min_cols: int = 6, max_cell_len: int = 40) -> bool:
+def _ps_escape(path: str) -> str:
+    """Escape single quotes in a path for PowerShell string interpolation."""
+    return path.replace("'", "''")
+
+
+def _looks_like_header(flat: list, min_cols: int = 3, max_cell_len: int = 40) -> bool:
     """Return True if row looks like a column header row.
 
     A header row has >= min_cols non-empty short strings (not pure numbers).
@@ -459,8 +464,8 @@ def view_json_array(
             ps = (
                 "$xl = New-Object -ComObject Excel.Application;"
                 "$xl.Visible = $false; $xl.DisplayAlerts = $false;"
-                f"$wb = $xl.Workbooks.Open('{abs_input}');"
-                f"$wb.SaveAs('{abs_tmp}', 51);"
+                f"$wb = $xl.Workbooks.Open('{_ps_escape(abs_input)}');"
+                f"$wb.SaveAs('{_ps_escape(abs_tmp)}', 51);"
                 "$wb.Close(); $xl.Quit()"
             )
             try:
