@@ -158,6 +158,8 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 | `--view` | After extraction, open localhost viewer (requires `--out`) |
 | `--port INT` | Server port (0 = auto) |
 | `--indent INT` | JSON indent depth (0 = compact) |
+| `--raw-top PCT` | Return first PCT% of rows as raw arrays (no header detection); min 10 rows. Use for header discovery. |
+| `--header-row N` | Use row N (1-based) as header, bypassing auto-detection. Use after `--raw-top` probe. |
 
 ---
 
@@ -173,7 +175,10 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 > **Header auto-detection:** Headers at non-row-1 positions are detected automatically.
 > The first row with ≥ 3 non-empty short-string cells (≤ 40 chars each) is used as the header.
 > Metadata and preamble rows above it are skipped silently.
-> For files where column names are unknown, use the two-pass extraction workflow (see `agent.md`).
+> For files where column names are unknown or auto-detection fails, use the three-step extraction workflow:
+> 1. **Probe:** `--raw-top 5` to see first 5% of rows as-is (raw arrays with row numbers)
+> 2. **Identify:** Match rows against user's described columns to find the real header row number
+> 3. **Extract:** `--header-row N` to extract using your identified header row (see `agent.md`)
 
 ---
 

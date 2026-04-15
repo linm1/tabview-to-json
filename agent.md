@@ -195,51 +195,51 @@ records = [{**r, "AGE": int(r["AGE"] or 0)} for r in records]
 
 ---
 
-## Two-Pass Extraction for Unknown Column Names
+## Three-Step Extraction for Unknown Files
 
-Use this workflow when:
-- The file is `.xlsm` or `.xlsx` with unknown structure
-- The user describes columns in natural language (e.g., "qc programmer", "output id")
-- A first extraction returns empty results or wrong column names
+Use this workflow for any `.xlsm` or `.xlsx` file with unknown structure, or when
+the user describes columns in natural language (e.g., "qc programmer", "output id").
 
-### Pass 1 — Discovery
+### Step 1 — Raw Probe
 
-Run with no `--cols`, no `--where`, limit to 3 rows:
+Fetch raw rows from the top of the sheet (5%, minimum 10 rows):
 
 ```
-python scripts/extract.py <file> --sheet <sheet> --limit 3 --out /tmp/discovery.json
+python scripts/extract.py <file> --sheet <sheet> --raw-top 5 --out probe.json
 ```
 
-Read `/tmp/discovery.json`. The keys of the first object are the exact column names.
+Read `probe.json`. Each entry has `_row` (1-based sheet row number) and `_cells` (list of cell values).
 
 Example output:
 ```json
 [
-  {
-    "Output Type": "Table",
-    "Output Identifier": "Table 14.3.4.6",
-    "Title": "Summary of ...",
-    "QC Program Name (.r / .sas)": "t_summary.sas",
-    "QC Programmer(s)": "Mark Lin"
-  }
+  {"_row": 1, "_cells": ["Sponsor Project Number:", "", "", ""]},
+  {"_row": 5, "_cells": ["", "Main Programming", "", "QC Programming"]},
+  {"_row": 6, "_cells": ["Output Type", "Output Identifier", "Title", "QC Programmer(s)"]}
 ]
 ```
 
-### Pass 2 — Extract
+### Step 2 — Identify Header Row
 
-Map the user's natural language to exact column names from Pass 1, then run:
+Scan `_cells` values across rows. Find the row where the cells best match the
+column names the user described (case-insensitive, partial match is fine).
+
+Example: user wants "QC Programmer", "Output Identifier", "Title"
+→ Row 6: `["Output Type", "Output Identifier", "Title", ..., "QC Programmer(s)"]` — match
+→ `header_row = 6`
+
+Use the exact cell values from that row as column names in Step 3. Never guess.
+
+### Step 3 — Extract
+
+Use the identified header row and exact column names from Step 2:
 
 ```
-python scripts/extract.py <file> --sheet <sheet> \
+python scripts/extract.py <file> --sheet <sheet> --header-row 6 \
   --where "'Mark Lin' in str(row.get('QC Programmer(s)', ''))" \
-  --cols "Output Identifier" "Title" "Output Name" "QC Program Name (.r / .sas)" "QC Programmer(s)"
+  --cols "Output Identifier" "Title" "Output Name" "QC Programmer(s)" \
+  --out result.json
 ```
 
-Common mappings:
-- "qc programmer" → `"QC Programmer(s)"`
-- "output identifier" / "output id" → `"Output Identifier"`
-- "qc program name" → `"QC Program Name (.r / .sas)"`
-- "title" → `"Title"`
-- "output name" → `"Output Name"`
-
-> Note: exact column names may vary by file. Always resolve from Pass 1 output — never guess.
+Column names in `--cols` and `--where` must match `_cells` values from the header row exactly.
+Never guess column names — always derive them from Step 2.
