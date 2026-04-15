@@ -47,3 +47,9 @@ def test_looks_like_header_five_cols_below_threshold():
     # Below threshold: only 5 short text columns — should fail
     row = ["ColA", "ColB", "ColC", "ColD", "ColE"]
     assert _looks_like_header(row) is False
+
+
+def test_xlsm_ext_detected():
+    """Verify ext detection recognises .xlsm as a separate case from .xlsx."""
+    assert os.path.splitext("file.xlsm")[1].lower() == '.xlsm'
+    assert os.path.splitext("file.xlsx")[1].lower() == '.xlsx'

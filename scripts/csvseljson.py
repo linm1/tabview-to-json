@@ -447,8 +447,30 @@ def view_json_array(
 
     ext = os.path.splitext(input_path)[1].lower()
 
-    if ext == '.xlsx':
-        sheets_dict = parse_xlsx(input_path, sheet=sheet)
+    if ext in ('.xlsm', '.xlsx'):
+        if ext == '.xlsm':
+            import tempfile
+            import subprocess
+            tmp = tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False)
+            tmp_path = tmp.name
+            tmp.close()
+            abs_input = os.path.abspath(input_path)
+            abs_tmp = os.path.abspath(tmp_path)
+            ps = (
+                "$xl = New-Object -ComObject Excel.Application;"
+                "$xl.Visible = $false; $xl.DisplayAlerts = $false;"
+                f"$wb = $xl.Workbooks.Open('{abs_input}');"
+                f"$wb.SaveAs('{abs_tmp}', 51);"
+                "$wb.Close(); $xl.Quit()"
+            )
+            try:
+                subprocess.run(["powershell", "-Command", ps], check=True)
+                sheets_dict = parse_xlsx(abs_tmp, sheet=sheet)
+            finally:
+                if os.path.exists(abs_tmp):
+                    os.unlink(abs_tmp)
+        else:
+            sheets_dict = parse_xlsx(input_path, sheet=sheet)
         sheet_names = list(sheets_dict.keys())
         payload = _dumps({
             "sheets": sheet_names if len(sheet_names) > 1 else None,
