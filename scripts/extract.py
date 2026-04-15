@@ -115,6 +115,8 @@ def main() -> None:
     ap.add_argument("--cols", nargs="+", metavar="COL", help="Output only these columns")
     ap.add_argument("--out", default=None, metavar="FILE", help="Output JSON file (default: stdout)")
     ap.add_argument("--indent", type=int, default=2, help="JSON indent (default: 2; 0 = compact)")
+    ap.add_argument("--limit", type=int, default=None, metavar="N",
+                    help="Stop after N records (useful for column discovery)")
     ap.add_argument("--port", type=int, default=0, help="Server port (0 = auto-detect free port)")
     ap.add_argument("--view", action="store_true",
                     help="After extraction, open result.json in the localhost viewer (requires --out)")
@@ -143,6 +145,8 @@ def main() -> None:
            "--port", str(port), "--no-open"]
     if args.sheet is not None:
         cmd += ["--sheet", args.sheet]
+    if args.limit is not None:
+        cmd += ["--limit", str(args.limit)]
 
     # Start server
     proc = subprocess.Popen(
