@@ -127,7 +127,9 @@ def _col_letter_to_idx(col: str) -> int:
 
 
 def _is_numeric(s: str) -> bool:
-    """Return True if string represents a number."""
+    """Return True if string represents a valid number. Empty strings return False."""
+    if not isinstance(s, str):
+        return False
     try:
         float(s)
         return True
@@ -139,15 +141,16 @@ def _looks_like_header(flat: list, min_cols: int = 6, max_cell_len: int = 40) ->
     """Return True if row looks like a column header row.
 
     A header row has >= min_cols non-empty short strings (not pure numbers).
-    Preamble rows (titles, key-value pairs, group labels) typically have fewer
-    populated cells or contain long text / numeric values.
+    None values are ignored. Preamble rows (titles, key-value pairs, group labels)
+    typically have fewer populated cells or contain long text / numeric values.
     """
-    short_strings = [
-        v for v in flat
-        if str(v).strip()
-        and len(str(v).strip()) <= max_cell_len
-        and not _is_numeric(str(v).strip())
-    ]
+    short_strings = []
+    for v in flat:
+        if v is None:
+            continue
+        cell_str = str(v).strip()
+        if cell_str and len(cell_str) <= max_cell_len and not _is_numeric(cell_str):
+            short_strings.append(cell_str)
     return len(short_strings) >= min_cols
 
 
