@@ -286,10 +286,11 @@ def parse_xlsx(
 
             # --- RAW-TOP MODE ---
             if raw_top is not None:
-                all_flat = [_extract_flat(row_el) for row_el in rows_el]
-                all_flat = [f for f in all_flat if f]  # drop empty rows
-                n = max(int(len(all_flat) * raw_top / 100), 10)
-                raw_rows = [{"_row": i + 1, "_cells": row} for i, row in enumerate(all_flat[:n])]
+                # Preserve actual 1-based sheet row numbers before filtering empties.
+                numbered = [(i + 1, _extract_flat(row_el)) for i, row_el in enumerate(rows_el)]
+                numbered = [(rn, f) for rn, f in numbered if f]  # drop empty rows
+                n = max(int(len(numbered) * raw_top / 100), 10)
+                raw_rows = [{"_row": rn, "_cells": cells} for rn, cells in numbered[:n]]
                 result[sheet_name] = raw_rows
                 continue  # skip to next sheet
 
@@ -327,11 +328,11 @@ def parse_xlsx(
                         data_rows.append(rec)
 
             # If header was never detected, data_rows is empty — intentional.
-            # The caller (agent) should use two-pass discovery to inspect the file.
+            # Use --raw-top to probe the file and identify the header row first.
             result[sheet_name] = data_rows
 
         if raw_top is not None:
-            result["__raw__"] = True  # type: ignore[assignment]
+            result["__raw__"] = True  # sentinel: raw probe output, not tabular data
 
     return result
 
@@ -620,14 +621,15 @@ def _build_view_parser() -> argparse.ArgumentParser:
         default=None,
         help="Sheet name or 0-based index to open (xlsx only). Default: all sheets as tabs.",
     )
-    p.add_argument(
+    hdr_group = p.add_mutually_exclusive_group()
+    hdr_group.add_argument(
         "--raw-top",
         type=float,
         default=None,
         metavar="PCT",
         help="Return raw rows (no header detection) for first PCT%% of sheet, min 10 rows.",
     )
-    p.add_argument(
+    hdr_group.add_argument(
         "--header-row",
         type=int,
         default=None,
