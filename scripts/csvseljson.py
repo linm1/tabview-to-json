@@ -30,7 +30,9 @@ import json
 import os
 import re
 import socket
+import subprocess
 import sys
+import tempfile
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -449,8 +451,6 @@ def view_json_array(
 
     if ext in ('.xlsm', '.xlsx'):
         if ext == '.xlsm':
-            import tempfile
-            import subprocess
             tmp = tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False)
             tmp_path = tmp.name
             tmp.close()
