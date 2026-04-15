@@ -212,7 +212,7 @@ python scripts/extract.py <file> --sheet <sheet> --limit 3 --out /tmp/discovery.
 
 Read `/tmp/discovery.json`. The keys of the first object are the exact column names.
 
-Example output:
+Example output (when header auto-detection works correctly):
 ```json
 [
   {
@@ -224,6 +224,16 @@ Example output:
   }
 ]
 ```
+
+> **Warning — Group-label header detected:** If discovery returns column names that look like
+> section/group labels (e.g. `"Main Programming"`, `"QC Programming"`, `"Biostatistics QC"`)
+> instead of real column names, the file has a **multi-level header**. A group-label row sits
+> above the actual column-name row, and auto-detection picked the wrong row.
+>
+> Symptom: all the important columns (Output Identifier, Title, QC Programmer...) collapse
+> into a single `""` (empty-string) key because they're under sparse group headers.
+>
+> Fix → skip to **Multi-Level Header Fallback** below — do not continue with Pass 2.
 
 ### Pass 2 — Extract
 
@@ -243,3 +253,72 @@ Common mappings:
 - "output name" → `"Output Name"`
 
 > Note: exact column names may vary by file. Always resolve from Pass 1 output — never guess.
+
+---
+
+## Multi-Level Header Fallback (openpyxl direct)
+
+When the two-pass discovery shows group-label headers (see warning above), the bundled `extract.py`
+cannot be used because `_looks_like_header` picks the wrong row. Use openpyxl directly instead —
+it's always available in the Python environment alongside these scripts.
+
+**Step 1 — Identify the real header row.** Ask the user, or probe the raw file structure:
+
+```python
+py -c "
+import openpyxl
+wb = openpyxl.load_workbook(r'file.xlsm', data_only=True)
+ws = wb['Status']
+# Print rows 1-8 to spot preamble vs real headers
+for i, row in enumerate(ws.iter_rows(min_row=1, max_row=8, values_only=True), 1):
+    non_none = [v for v in row if v]
+    if non_none:
+        print(f'Row {i}: {non_none[:6]}')
+"
+```
+
+Look for the row whose cells match the column names the user described. That row number is your `HEADER_ROW`.
+
+**Step 2 — Extract, filter, select.** Replace `HEADER_ROW` (e.g. `6`), `DATA_START` (`HEADER_ROW+1`), and the filter/columns:
+
+```python
+py -c "
+import openpyxl, json
+
+wb = openpyxl.load_workbook(r'C:\path\to\file.xlsm', data_only=True)
+ws = wb['Status']
+
+HEADER_ROW = 6   # <-- adjust to your file
+
+# Read header: take first line of each cell (multiline headers), blank → _colN
+raw_hdr = list(ws.iter_rows(min_row=HEADER_ROW, max_row=HEADER_ROW, values_only=True))[0]
+hdr = [str(v).split(chr(10))[0].strip() if v else f'_col{i}'
+       for i, v in enumerate(raw_hdr)]
+
+# Read data rows (skip empty rows)
+keep_cols = ['Output Identifier', 'Title', 'Output Name', 'QC Program Name', 'QC Programmer(s)']
+results = []
+for row in ws.iter_rows(min_row=HEADER_ROW + 1, values_only=True):
+    if not any(v for v in row):
+        continue
+    rec = dict(zip(hdr, [str(v or '') for v in row]))
+    # Filter condition
+    if rec.get('QC Programmer(s)', '').strip() == 'Mark Lin':
+        results.append({k: rec.get(k, '') for k in keep_cols})
+
+print(json.dumps(results, indent=2))
+" > result.json
+```
+
+**Key notes:**
+- `data_only=True` returns cell values (formula results), not `=FORMULA(...)` strings.
+- `str(v).split(chr(10))[0].strip()` takes only the first line of multiline header cells.
+- **Duplicate column names:** After cleaning, two columns may share the same name (e.g. both called
+  `"QC Program Name"` — one for QC Programming, one for Biostatistics QC). `dict(zip(...))` keeps
+  the last occurrence. If you need a specific instance, use column index instead of name:
+  ```python
+  # Example: QC Program Name is at index 12 (0-based), QC Programmer at index 14
+  rec = {hdr[12]: row[12], hdr[14]: row[14], ...}
+  ```
+- Works for both `.xlsm` and `.xlsx` — no Excel COM or conversion needed.
+

@@ -70,6 +70,8 @@ Symptom → cause → fix. One lookup table for every known failure.
 | Column names duplicated | xlsx sheet has duplicate headers | Viewer appends `_2`, `_3` suffix — use exact modified name in filter |
 | Encoded characters garbled | Encoding mismatch on CSV | Try `--encoding utf-8-sig` (BOM), `latin-1`, or `cp1252` |
 | Shared string lookup blank | Corrupt xlsx sharedStrings.xml | Re-export xlsx from source application |
+| `extract.py` returns columns like `"Main Programming"`, `"QC Programming"`, `"Biostatistics QC"` instead of actual column names | **Multi-level header:** the spreadsheet has a group-label row (row N) above the real column-name row (row N+1). Auto-detection triggered on the group row because it had ≥ 3 cells. Important columns like `"Output Identifier"` and `"QC Programmer(s)"` are lost — they all collapse into a single `""` key. | Use the **openpyxl fallback** pattern in `agent.md § Multi-Level Header Fallback`. Explicitly read the real header row with `ws.iter_rows(min_row=HEADER_ROW, max_row=HEADER_ROW, values_only=True)`. |
+| `extract.py` returns 6 columns with `""` as the first key, other columns have empty values | Same as above — group-header collision caused key collision on `{}` | Same fix — openpyxl fallback with explicit header row |
 
 ---
 

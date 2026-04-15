@@ -170,10 +170,15 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 | `.xlsm` | Full | Auto-converted via PowerShell/Excel COM; requires Excel installed on Windows |
 | `.xls` | None | Open in Excel and Save As `.xlsx` first |
 
-> **Header auto-detection:** Headers at non-row-1 positions are detected automatically.
-> The first row with ≥ 3 non-empty short-string cells (≤ 40 chars each) is used as the header.
-> Metadata and preamble rows above it are skipped silently.
-> For files where column names are unknown, use the two-pass extraction workflow (see `agent.md`).
+> **Header auto-detection:** The first row with ≥ 3 non-empty short-string cells (≤ 40 chars each)
+> is used as the header. Metadata and preamble rows above it are skipped silently.
+>
+> **Multi-level header caveat:** If the file has a *group-label row* above the real column names
+> (e.g. row 5 = `"Main Programming" / "QC Programming"`, row 6 = actual column names), and the
+> group row has ≥ 3 cells, auto-detection will pick the group row instead of the real header row.
+> Symptom: extract returns columns like `"Main Programming"`, `"QC Programming"` instead of
+> `"Output Identifier"`, `"QC Programmer(s)"`.
+> Fix → use the openpyxl fallback pattern in `agent.md § Multi-Level Header Fallback`.
 
 ---
 
@@ -185,6 +190,7 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 | `Sheet 'X' not found` | Check "Available:" list in error output |
 | Exit code 3 | Fix `--where` expr; test in Python REPL first |
 | `0 rows` after filter | Relax condition; cast numeric: `int(AGE or 0)` |
+| Columns named `'Main Programming'` / `'QC Programming'` instead of real names | Multi-level header: group-label row was picked. Use openpyxl fallback — see `agent.md § Multi-Level Header Fallback` |
 | `.xls` rejected | Save as `.xlsx` in Excel |
 | Port in use | Use `--port 0` |
 | `python: command not found` (Windows) | Use `py` or `py -3` |
