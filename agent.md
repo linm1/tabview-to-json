@@ -192,3 +192,54 @@ records = [{**r, "AGE": int(r["AGE"] or 0)} for r in records]
 | Keeping server running after done | Always kill with `proc.terminate()` or `kill %1` |
 | Opening browser before server ready | Wait for `/data` to respond (extract.py handles this) |
 | Using `--view` without `--out` | Add `--out result.json` first |
+
+---
+
+## Two-Pass Extraction for Unknown Column Names
+
+Use this workflow when:
+- The file is `.xlsm` or `.xlsx` with unknown structure
+- The user describes columns in natural language (e.g., "qc programmer", "output id")
+- A first extraction returns empty results or wrong column names
+
+### Pass 1 — Discovery
+
+Run with no `--cols`, no `--where`, limit to 3 rows:
+
+```
+python scripts/extract.py <file> --sheet <sheet> --limit 3 --out /tmp/discovery.json
+```
+
+Read `/tmp/discovery.json`. The keys of the first object are the exact column names.
+
+Example output:
+```json
+[
+  {
+    "Output Type": "Table",
+    "Output Identifier": "Table 14.3.4.6",
+    "Title": "Summary of ...",
+    "QC Program Name (.r / .sas)": "t_summary.sas",
+    "QC Programmer(s)": "Mark Lin"
+  }
+]
+```
+
+### Pass 2 — Extract
+
+Map the user's natural language to exact column names from Pass 1, then run:
+
+```
+python scripts/extract.py <file> --sheet <sheet> \
+  --where "'Mark Lin' in str(row.get('QC Programmer(s)', ''))" \
+  --cols "Output Identifier" "Title" "Output Name" "QC Program Name (.r / .sas)" "QC Programmer(s)"
+```
+
+Common mappings:
+- "qc programmer" → `"QC Programmer(s)"`
+- "output identifier" / "output id" → `"Output Identifier"`
+- "qc program name" → `"QC Program Name (.r / .sas)"`
+- "title" → `"Title"`
+- "output name" → `"Output Name"`
+
+> Note: exact column names may vary by file. Always resolve from Pass 1 output — never guess.
