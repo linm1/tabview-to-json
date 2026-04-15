@@ -200,9 +200,23 @@ records = [{**r, "AGE": int(r["AGE"] or 0)} for r in records]
 Use this workflow for any `.xlsm` or `.xlsx` file with unknown structure, or when
 the user describes columns in natural language (e.g., "qc programmer", "output id").
 
+### Step 0 — Discover Available Sheets (when the user hasn't specified a sheet)
+
+If the user has told you which sheet to use, skip this step. Otherwise, discover sheets by running with an intentionally wrong sheet name — the error message lists all available sheets:
+
+```
+python scripts/extract.py <file> --sheet _dummy_ 2>&1
+# → ValueError: Sheet '_dummy_' not found. Available: _Enable_Macros_, _ListVals, Status, Comments, ...
+```
+
+From the `Available:` list, pick the sheet whose name best matches the user's task:
+- Skip sheets starting with `_` — these are internal metadata/helper tabs
+- Prefer descriptive names that match the task ("Status", "Data", "Deliverables", "Report")
+- If multiple candidate sheets exist, pick the one most likely to contain the requested data — don't guess blindly, use the name as a signal
+
 ### Step 1 — Raw Probe
 
-Fetch raw rows from the top of the sheet (5%, minimum 10 rows):
+Fetch raw rows from the top of the sheet (5%, minimum 10 rows). Always include `--sheet` — without it, the first sheet (often a cover or instructions page) is probed instead of your target:
 
 ```
 python scripts/extract.py <file> --sheet <sheet> --raw-top 5 --out probe.json

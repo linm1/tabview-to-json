@@ -16,6 +16,8 @@ Symptom → cause → fix. One lookup table for every known failure.
 | Filter `eval()` raises `NameError: name 'AGE' is not defined` | Column name not in this row/sheet | Check column name spelling matches file header exactly |
 | Filter exits with code 3 | `--where` expression syntax error | Test expression in Python REPL first: `python -c "AGE='34'; print(int(AGE or 0) > 18)"` |
 | `[extract] 0 rows` after filter | Filter too strict | Relax condition; check string vs numeric: `"34" > 18` is False in Python |
+| `[extract] 0 rows` after auto-detect probe | Wrong sheet probed — `--sheet` omitted | Multi-sheet files: always include `--sheet <name>` in the probe command. Without `--sheet`, the extractor probes the *first* sheet (often a cover/instructions tab), finds "headers" there, and returns 0 matches on the real data sheet. |
+| Wrong rows returned — data looks like it's from the wrong sheet | Sheet not specified / wrong sheet selected | Discover available sheets: run with `--sheet _dummy_` to trigger the "Available:" error message listing all sheets. Skip sheets with `_` prefix (metadata). Pick the sheet name that best matches the user's task. |
 | Empty JSON array `[]` | Sheet has no data rows (header only) | Correct — sheet is empty |
 
 ---

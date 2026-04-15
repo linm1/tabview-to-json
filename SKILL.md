@@ -26,12 +26,25 @@ description: >
 
 ---
 
-## Python Command: Platform Note
+## Python Command: Discover Before Running
 
-| Platform | Use | Notes |
-|---|---|---|
-| Windows | `py` or `py -3` | `python` is often not on PATH |
-| macOS/Linux | `python3` | `python` may be Python 2 |
+Before running the first extract.py command, find the working Python binary in one step:
+
+```powershell
+# Windows — run this to find what works:
+$PY = if (Get-Command py -ErrorAction SilentlyContinue) { 'py' }
+      elseif (Get-Command python -ErrorAction SilentlyContinue) { 'python' }
+      else { 'C:\Program Files\Python312\python.exe' }
+```
+
+```bash
+# macOS/Linux
+PY=$(command -v python3 || command -v python)
+```
+
+Then use `$PY` (PowerShell) or `$PY` (bash) in place of `py` / `python3` for all calls.
+
+**Quick fallback if `py` not found on Windows:** use the full path `"C:\Program Files\Python312\python.exe"` — Python 3.12 is installed there on this machine.
 
 ---
 
@@ -40,10 +53,13 @@ description: >
 The scripts live in the skill directory's `scripts/` subfolder. Your working directory is usually **not** the skill directory, so use the absolute path:
 
 ```powershell
-# Windows PowerShell
+# Windows PowerShell — discover Python first, then use $PY throughout
 $SKILL = "$env:USERPROFILE\.claude\skills\tabview-to-json"
-py "$SKILL\scripts\extract.py" data.csv
-py "$SKILL\scripts\csvseljson.py" view result.json
+$PY = if (Get-Command py -ErrorAction SilentlyContinue) { 'py' } `
+      elseif (Get-Command python -ErrorAction SilentlyContinue) { 'python' } `
+      else { 'C:\Program Files\Python312\python.exe' }
+& $PY "$SKILL\scripts\extract.py" data.csv
+& $PY "$SKILL\scripts\csvseljson.py" view result.json
 ```
 
 ```bash
@@ -118,6 +134,29 @@ py "$SKILL\scripts\csvseljson.py" view result.json
 
 The viewer blocks until Ctrl+C. Tell the user: `"Table viewer running at http://127.0.0.1:<port>/ — Ctrl+C to stop."`
 
+## Multi-Sheet Extraction
+
+To combine all rows from multiple sheets into one JSON array, extract each sheet separately then merge:
+
+```powershell
+# Windows
+$SKILL = "$env:USERPROFILE\.claude\skills\tabview-to-json"
+py "$SKILL\scripts\extract.py" data.xlsx --sheet Sheet1 --out sheet1.json
+py "$SKILL\scripts\extract.py" data.xlsx --sheet Sheet2 --out sheet2.json
+py -c "import json; a=json.load(open('sheet1.json')); b=json.load(open('sheet2.json')); json.dump(a+b, open('combined.json','w'))"
+```
+
+```bash
+# macOS/Linux
+python3 "$SKILL/scripts/extract.py" data.xlsx --sheet Sheet1 --out /tmp/s1.json
+python3 "$SKILL/scripts/extract.py" data.xlsx --sheet Sheet2 --out /tmp/s2.json
+python3 -c "import json; a=json.load(open('/tmp/s1.json')); b=json.load(open('/tmp/s2.json')); json.dump(a+b, open('combined.json','w'))"
+```
+
+Note: rows from different sheets will have different column sets (they're just merged into one flat array). If the user wants them labelled per sheet, add a `_sheet` key before merging.
+
+---
+
 ### Chrome DevTools MCP mode (interactive filtering)
 
 When Chrome DevTools MCP is available and the user wants to apply filters visually:
@@ -175,10 +214,20 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 > **Header auto-detection:** Headers at non-row-1 positions are detected automatically.
 > The first row with ≥ 3 non-empty short-string cells (≤ 40 chars each) is used as the header.
 > Metadata and preamble rows above it are skipped silently.
-> For files where column names are unknown or auto-detection fails, use the three-step extraction workflow:
-> 1. **Probe:** `--raw-top 5` to see first 5% of rows as-is (raw arrays with row numbers)
-> 2. **Identify:** Match rows against user's described columns to find the real header row number
-> 3. **Extract:** `--header-row N` to extract using your identified header row (see `agent.md`)
+>
+> For `.xlsm`/`.xlsx` files with unknown structure, use this workflow:
+>
+> **Step 0 — Discover sheets (only needed when user hasn't specified a sheet):**
+> Run with a nonexistent sheet name to see the available list:
+> ```powershell
+> py "$SKILL\scripts\extract.py" file.xlsm --sheet _dummy_ 2>&1
+> # Error output: Sheet '_dummy_' not found. Available: _Enable_Macros_, _ListVals, Status, Comments, ...
+> ```
+> Pick the sheet whose name best matches what the user is looking for. Skip sheets starting with `_` (those are metadata/helper sheets). Prefer descriptive names like "Status", "Data", "Report" over generic ones.
+>
+> **Step 1 — Probe:** `--sheet <chosen_sheet> --raw-top 5` to see the first rows as raw arrays. The sheet name discovered in Step 0 must be included here — omitting `--sheet` probes the first sheet, which is often a cover or instructions page.
+> **Step 2 — Identify:** Read the probe output (`_row` + `_cells`). Find the row where `_cells` contains short label-like strings across many columns — that's the header row.
+> **Step 3 — Extract:** `--sheet <chosen_sheet> --header-row N` to extract using the identified header row.
 
 ---
 
