@@ -1,0 +1,39 @@
+"""Tests for column-spread header auto-detection in parse_xlsx."""
+import sys, os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'scripts'))
+
+from csvseljson import _looks_like_header, _is_numeric
+
+
+def test_is_numeric_float():
+    assert _is_numeric("3.14") is True
+
+def test_is_numeric_int():
+    assert _is_numeric("42") is True
+
+def test_is_numeric_text():
+    assert _is_numeric("Output Identifier") is False
+
+def test_is_numeric_empty():
+    assert _is_numeric("") is False
+
+def test_looks_like_header_real_row():
+    row = ["Output Type", "Output Identifier", "Title", "QC Program Name",
+           "QC Programmer", "Output Name", "Status"]
+    assert _looks_like_header(row) is True
+
+def test_looks_like_header_sparse_preamble():
+    row = ["Sponsor Project Number:", "", "", "", "", "", ""]
+    assert _looks_like_header(row) is False
+
+def test_looks_like_header_long_text_preamble():
+    row = ["Note: Save file as <Project Number> <Delivery type> Statistical Programming Status Tracker very long text here that exceeds 40 chars", "", "", ""]
+    assert _looks_like_header(row) is False
+
+def test_looks_like_header_group_label_row():
+    row = ["", "", "", "", "Main Programming", "", "", "QC Programming", "", ""]
+    assert _looks_like_header(row) is False
+
+def test_looks_like_header_header_at_row1():
+    row = ["USUBJID", "AGE", "SEX", "ARM", "VISIT", "AVAL", "PARAM"]
+    assert _looks_like_header(row) is True

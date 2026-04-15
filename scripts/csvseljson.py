@@ -243,6 +243,7 @@ def parse_xlsx(
             rows_el = ws_root.findall('.//wb:sheetData/wb:row', NS)
 
             header: List[str] = []
+            header_found: bool = False
             data_rows: List[Dict] = []
 
             for row_el in rows_el:
@@ -274,8 +275,11 @@ def parse_xlsx(
                 max_idx = max(row_vals.keys())
                 flat = [row_vals.get(i, '') for i in range(max_idx + 1)]
 
-                if not header:
-                    header = [str(v) for v in flat]
+                if not header_found:
+                    if _looks_like_header(flat):
+                        header = [str(v) for v in flat]
+                        header_found = True
+                    # else: skip preamble row silently
                 else:
                     rec = {}
                     for i, h in enumerate(header):
