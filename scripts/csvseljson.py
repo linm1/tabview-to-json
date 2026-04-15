@@ -126,6 +126,31 @@ def _col_letter_to_idx(col: str) -> int:
     return idx - 1
 
 
+def _is_numeric(s: str) -> bool:
+    """Return True if string represents a number."""
+    try:
+        float(s)
+        return True
+    except ValueError:
+        return False
+
+
+def _looks_like_header(flat: list, min_cols: int = 6, max_cell_len: int = 40) -> bool:
+    """Return True if row looks like a column header row.
+
+    A header row has >= min_cols non-empty short strings (not pure numbers).
+    Preamble rows (titles, key-value pairs, group labels) typically have fewer
+    populated cells or contain long text / numeric values.
+    """
+    short_strings = [
+        v for v in flat
+        if str(v).strip()
+        and len(str(v).strip()) <= max_cell_len
+        and not _is_numeric(str(v).strip())
+    ]
+    return len(short_strings) >= min_cols
+
+
 def parse_xlsx(
     path: str,
     sheet: Optional[str] = None,
