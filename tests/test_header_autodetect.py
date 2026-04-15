@@ -53,3 +53,10 @@ def test_xlsm_ext_detected():
     """Verify ext detection recognises .xlsm as a separate case from .xlsx."""
     assert os.path.splitext("file.xlsm")[1].lower() == '.xlsm'
     assert os.path.splitext("file.xlsx")[1].lower() == '.xlsx'
+
+
+def test_looks_like_header_still_works_after_refactor():
+    """Heuristic path unchanged — basic sanity check."""
+    row = ["Output Type", "Output Identifier", "Title", "QC Program Name",
+           "QC Programmer", "Output Name", "Status"]
+    assert _looks_like_header(row) is True

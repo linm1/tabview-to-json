@@ -164,8 +164,15 @@ def _looks_like_header(flat: list, min_cols: int = 3, max_cell_len: int = 40) ->
 def parse_xlsx(
     path: str,
     sheet: Optional[str] = None,
+    raw_top: Optional[float] = None,
+    header_row: Optional[int] = None,
 ) -> "Dict[str, List[Dict]]":
-    """Parse an xlsx file using stdlib only. Returns dict {sheet_name: [row_dict, ...]}."""
+    """Parse an xlsx file using stdlib only. Returns dict {sheet_name: [row_dict, ...]}.
+
+    raw_top: if set, return the first PCT% of rows as raw arrays (no header detection),
+             min 10 rows. Top-level '__raw__' key is set to True in the result.
+    header_row: if set, use row N (1-based) as header, skip heuristic entirely.
+    """
     import zipfile
     import xml.etree.ElementTree as ET
 
@@ -249,11 +256,8 @@ def parse_xlsx(
             ws_root = ET.fromstring(zf.read(fname))
             rows_el = ws_root.findall('.//wb:sheetData/wb:row', NS)
 
-            header: List[str] = []
-            header_found: bool = False
-            data_rows: List[Dict] = []
-
-            for row_el in rows_el:
+            def _extract_flat(row_el) -> List:
+                """Extract cell values from a row element into a flat list."""
                 cells = row_el.findall('wb:c', NS)
                 row_vals: Dict[int, str] = {}
                 for c_el in cells:
@@ -266,8 +270,8 @@ def parse_xlsx(
                     v_el = c_el.find('wb:v', NS)
                     is_el = c_el.find('wb:is', NS)
                     if t == 's':
-                        raw = int(v_el.text) if v_el is not None and v_el.text else 0
-                        val = shared[raw] if raw < len(shared) else ''
+                        raw_idx = int(v_el.text) if v_el is not None and v_el.text else 0
+                        val = shared[raw_idx] if raw_idx < len(shared) else ''
                     elif t == 'inlineStr':
                         val = _text(is_el.find('wb:t', NS)) if is_el is not None else ''
                     elif t == 'b':
@@ -275,27 +279,59 @@ def parse_xlsx(
                     else:
                         val = v_el.text if v_el is not None else ''
                     row_vals[col_idx] = val
-
                 if not row_vals:
+                    return []
+                max_idx = max(row_vals.keys())
+                return [row_vals.get(i, '') for i in range(max_idx + 1)]
+
+            # --- RAW-TOP MODE ---
+            if raw_top is not None:
+                all_flat = [_extract_flat(row_el) for row_el in rows_el]
+                all_flat = [f for f in all_flat if f]  # drop empty rows
+                n = max(int(len(all_flat) * raw_top / 100), 10)
+                raw_rows = [{"_row": i + 1, "_cells": row} for i, row in enumerate(all_flat[:n])]
+                result[sheet_name] = raw_rows
+                continue  # skip to next sheet
+
+            header: List[str] = []
+            header_found: bool = False
+            data_rows: List[Dict] = []
+
+            for row_num, row_el in enumerate(rows_el, start=1):
+                flat = _extract_flat(row_el)
+
+                if not flat:
                     continue
 
-                max_idx = max(row_vals.keys())
-                flat = [row_vals.get(i, '') for i in range(max_idx + 1)]
-
-                if not header_found:
-                    if _looks_like_header(flat):
+                if header_row is not None:
+                    # Explicit header row mode — skip heuristic
+                    if row_num < header_row:
+                        continue  # discard preamble
+                    elif row_num == header_row:
                         header = [str(v) for v in flat]
                         header_found = True
-                    # else: skip preamble row — header not yet found
+                    else:
+                        rec = {h: (flat[j] if j < len(flat) else '') for j, h in enumerate(header)}
+                        data_rows.append(rec)
                 else:
-                    rec = {}
-                    for i, h in enumerate(header):
-                        rec[h] = flat[i] if i < len(flat) else ''
-                    data_rows.append(rec)
+                    # Auto-detect heuristic path
+                    if not header_found:
+                        if _looks_like_header(flat):
+                            header = [str(v) for v in flat]
+                            header_found = True
+                        # else: skip preamble row — header not yet found
+                    else:
+                        rec = {}
+                        for i, h in enumerate(header):
+                            rec[h] = flat[i] if i < len(flat) else ''
+                        data_rows.append(rec)
 
             # If header was never detected, data_rows is empty — intentional.
             # The caller (agent) should use two-pass discovery to inspect the file.
             result[sheet_name] = data_rows
+
+        if raw_top is not None:
+            result["__raw__"] = True  # type: ignore[assignment]
 
     return result
 
@@ -447,6 +483,8 @@ def view_json_array(
     port: int = 0,
     open_browser: bool = True,
     sheet: Optional[str] = None,
+    raw_top: Optional[float] = None,
+    header_row: Optional[int] = None,
 ) -> None:
     input_path = os.path.abspath(input_path)
     if not os.path.exists(input_path):
@@ -470,12 +508,12 @@ def view_json_array(
             )
             try:
                 subprocess.run(["powershell", "-Command", ps], check=True)
-                sheets_dict = parse_xlsx(abs_tmp, sheet=sheet)
+                sheets_dict = parse_xlsx(abs_tmp, sheet=sheet, raw_top=raw_top, header_row=header_row)
             finally:
                 if os.path.exists(abs_tmp):
                     os.unlink(abs_tmp)
         else:
-            sheets_dict = parse_xlsx(input_path, sheet=sheet)
+            sheets_dict = parse_xlsx(input_path, sheet=sheet, raw_top=raw_top, header_row=header_row)
         sheet_names = list(sheets_dict.keys())
         payload = _dumps({
             "sheets": sheet_names if len(sheet_names) > 1 else None,
@@ -582,6 +620,20 @@ def _build_view_parser() -> argparse.ArgumentParser:
         default=None,
         help="Sheet name or 0-based index to open (xlsx only). Default: all sheets as tabs.",
     )
+    p.add_argument(
+        "--raw-top",
+        type=float,
+        default=None,
+        metavar="PCT",
+        help="Return raw rows (no header detection) for first PCT%% of sheet, min 10 rows.",
+    )
+    p.add_argument(
+        "--header-row",
+        type=int,
+        default=None,
+        metavar="N",
+        help="Use row N as header (1-based). Overrides auto-detection.",
+    )
     return p
 
 
@@ -591,7 +643,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if argv and argv[0].lower() == 'view':
         vp = _build_view_parser()
         args = vp.parse_args(argv[1:])
-        view_json_array(args.json, port=args.port, open_browser=(not args.no_open), sheet=getattr(args, 'sheet', None))
+        view_json_array(
+            args.json,
+            port=args.port,
+            open_browser=(not args.no_open),
+            sheet=getattr(args, 'sheet', None),
+            raw_top=getattr(args, 'raw_top', None),
+            header_row=getattr(args, 'header_row', None),
+        )
         return 0
 
     cp = _build_convert_parser()
