@@ -279,13 +279,15 @@ def parse_xlsx(
                     if _looks_like_header(flat):
                         header = [str(v) for v in flat]
                         header_found = True
-                    # else: skip preamble row silently
+                    # else: skip preamble row — header not yet found
                 else:
                     rec = {}
                     for i, h in enumerate(header):
                         rec[h] = flat[i] if i < len(flat) else ''
                     data_rows.append(rec)
 
+            # If header was never detected, data_rows is empty — intentional.
+            # The caller (agent) should use two-pass discovery to inspect the file.
             result[sheet_name] = data_rows
 
     return result

@@ -37,3 +37,13 @@ def test_looks_like_header_group_label_row():
 def test_looks_like_header_header_at_row1():
     row = ["USUBJID", "AGE", "SEX", "ARM", "VISIT", "AVAL", "PARAM"]
     assert _looks_like_header(row) is True
+
+def test_looks_like_header_exactly_six_cols():
+    # Boundary: exactly 6 short text columns — should pass
+    row = ["ColA", "ColB", "ColC", "ColD", "ColE", "ColF"]
+    assert _looks_like_header(row) is True
+
+def test_looks_like_header_five_cols_below_threshold():
+    # Below threshold: only 5 short text columns — should fail
+    row = ["ColA", "ColB", "ColC", "ColD", "ColE"]
+    assert _looks_like_header(row) is False
