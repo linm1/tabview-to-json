@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""
+tabview-to-json extractor — standalone CLI wrapper around csvseljson.py.
+
+No browser required. Starts the viewer server, fetches /data, applies an
+optional Python-side filter expression, writes JSON output.
+
+Usage
+-----
+  python extract.py input.csv
+  python extract.py input.xlsx
+  python extract.py input.xlsx --sheet ADSL
+  python extract.py input.xlsx --sheet ADSL --where "AGE > 50 and SEX == 'F'"
+  python extract.py input.xlsx --out records.json
+  python extract.py input.xlsx --sheet ADSL --cols USUBJID AGE SEX ARM
+
+Where expression
+----------------
+  Standard Python boolean expression. Column names used as variables.
+  All values arrive as strings — cast explicitly: int(AGE) > 50
+  Missing values are empty strings: SEX != ""
+
+  Examples:
+    "AGE > '50'"                           # string compare (works if all numeric)
+    "int(AGE or 0) > 50 and SEX == 'F'"   # safe numeric cast
+    "ARM in ('Placebo', 'Treatment A')"    # set membership
+    "USUBJID.startswith('001')"            # string method
+
+Exit codes
+----------
+  0  success
+  1  file not found / sheet not found
+  2  server failed to start
+  3  filter expression error
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+SCRIPT_DIR = Path(__file__).parent
+CSVSELJSON = SCRIPT_DIR / "csvseljson.py"
+
+
+def _find_free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _wait_for_server(port: int, timeout: float = 10.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/data", timeout=1)
+            return True
+        except Exception:
+            time.sleep(0.2)
+    return False
+
+
+def _fetch_data(port: int) -> dict:
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/data", timeout=15) as r:
+        return json.loads(r.read())
+
+
+def _apply_where(rows: list[dict], expr: str) -> list[dict]:
+    """Filter rows using a Python boolean expression. Column values injected as locals."""
+    out = []
+    for row in rows:
+        try:
+            # Build a flat namespace from the row — column names become variables
+            ns = dict(row)
+            safe_builtins = {"float": float, "int": int, "str": str, "bool": bool, "len": len, "abs": abs, "round": round}
+            if eval(expr, {"__builtins__": safe_builtins}, ns):  # noqa: S307 — controlled eval
+                out.append(row)
+        except Exception as e:
+            print(f"[extract] filter error on row {row}: {e}", file=sys.stderr)
+            sys.exit(3)
+    return out
+
+
+def _select_cols(rows: list[dict], cols: list[str]) -> list[dict]:
+    return [{c: r.get(c, "") for c in cols} for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+def main() -> None:
+    ap = argparse.ArgumentParser(
+        description="Extract records from CSV/xlsx via csvseljson viewer → JSON",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=__doc__,
+    )
+    ap.add_argument("file", help="Input .csv or .xlsx file")
+    ap.add_argument("--sheet", default=None, help="Sheet name or 0-based index (xlsx only)")
+    ap.add_argument("--where", default=None, metavar="EXPR",
+                    help="Python boolean filter expression (column names as variables)")
+    ap.add_argument("--cols", nargs="+", metavar="COL", help="Output only these columns")
+    ap.add_argument("--out", default=None, metavar="FILE", help="Output JSON file (default: stdout)")
+    ap.add_argument("--indent", type=int, default=2, help="JSON indent (default: 2; 0 = compact)")
+    ap.add_argument("--port", type=int, default=0, help="Server port (0 = auto-detect free port)")
+    ap.add_argument("--view", action="store_true",
+                    help="After extraction, open result.json in the localhost viewer (requires --out)")
+    args = ap.parse_args()
+
+    if args.view and not args.out:
+        print("[extract] --view requires --out <file>", file=sys.stderr)
+        sys.exit(3)
+
+    # Validate input
+    input_path = Path(args.file)
+    if not input_path.exists():
+        print(f"[extract] File not found: {input_path}", file=sys.stderr)
+        sys.exit(1)
+
+    if not CSVSELJSON.exists():
+        print(f"[extract] csvseljson.py not found at {CSVSELJSON}", file=sys.stderr)
+        print("[extract] Place csvseljson.py next to extract.py", file=sys.stderr)
+        sys.exit(1)
+
+    # Pick port
+    port = args.port if args.port else _find_free_port()
+
+    # Build command
+    cmd = [sys.executable, str(CSVSELJSON), "view", str(input_path),
+           "--port", str(port), "--no-open"]
+    if args.sheet is not None:
+        cmd += ["--sheet", args.sheet]
+
+    # Start server
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+    try:
+        if not _wait_for_server(port, timeout=15):
+            stderr = proc.stderr.read() if proc.stderr else ""
+            print(f"[extract] Server failed to start on port {port}", file=sys.stderr)
+            if stderr:
+                print(stderr, file=sys.stderr)
+            sys.exit(2)
+
+        # Fetch data
+        payload = _fetch_data(port)
+
+        # Resolve sheet
+        sheets = payload.get("sheets")
+        data = payload.get("data", {})
+
+        if sheets is None:
+            # CSV uses key ""; xlsx with single --sheet uses the sheet name as key
+            if "" in data:
+                target_rows = data[""]
+            else:
+                target_rows = next(iter(data.values()), [])
+            sheet_label = next(iter(data.keys()), "data") or "data"
+        elif args.sheet is not None:
+            # User specified a sheet — find it
+            sheet_name = None
+            # Try numeric index
+            try:
+                idx = int(args.sheet)
+                sheet_name = sheets[idx]
+            except (ValueError, IndexError):
+                pass
+            if sheet_name is None and args.sheet in data:
+                sheet_name = args.sheet
+            if sheet_name is None:
+                print(f"[extract] Sheet '{args.sheet}' not found.", file=sys.stderr)
+                print(f"[extract] Available: {', '.join(sheets)}", file=sys.stderr)
+                sys.exit(1)
+            target_rows = data[sheet_name]
+            sheet_label = sheet_name
+        else:
+            # No sheet specified — first sheet
+            sheet_name = sheets[0]
+            target_rows = data[sheet_name]
+            sheet_label = sheet_name
+
+        # Apply WHERE filter
+        if args.where:
+            before = len(target_rows)
+            target_rows = _apply_where(target_rows, args.where)
+            print(f"[extract] Filter: {before} → {len(target_rows)} rows", file=sys.stderr)
+
+        # Select columns
+        if args.cols:
+            target_rows = _select_cols(target_rows, args.cols)
+
+        # Serialize
+        indent = args.indent if args.indent > 0 else None
+        output = json.dumps(target_rows, indent=indent, ensure_ascii=False)
+
+        # Write
+        if args.out:
+            out_path = Path(args.out)
+            out_path.write_text(output, encoding="utf-8")
+            col_info = f"{len(target_rows[0])} cols" if target_rows else "0 cols"
+            print(f"[extract] {sheet_label}: {len(target_rows)} rows, {col_info} → {out_path}",
+                  file=sys.stderr)
+        else:
+            print(output)
+
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+    # Open viewer after server is fully stopped
+    if args.view and args.out:
+        view_port = _find_free_port()
+        url = f"http://127.0.0.1:{view_port}/"
+        print(f"\n[extract] Opening viewer at {url}", file=sys.stderr)
+        print("[extract] Press Ctrl+C to stop.", file=sys.stderr)
+        subprocess.run(
+            [sys.executable, str(CSVSELJSON), "view", str(Path(args.out).resolve()),
+             "--port", str(view_port)],
+            check=False,
+        )
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,25 @@
+# Private test data — not for distribution
+file.xlsm
+*.xlsm
+*.xlsx
+*.xls
+*.csv
+
+# Internal planning and dev tooling — not for distribution
+docs/
+evals/
+
+# Python runtime artifacts
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+
+# Test outputs
+/tmp/
+*.json
+
+# OS artifacts
+.DS_Store
+Thumbs.db
