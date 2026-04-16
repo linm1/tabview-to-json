@@ -106,9 +106,19 @@ def _translate_sas_where(expr: str) -> str:
     # NE keyword -> !=
     result = re.sub(r"\bNE\b", "!=", result, flags=re.IGNORECASE)
 
-    # Bare = -> == (but not <=, >=, !=, ^= which are already handled)
-    # Use negative lookbehind for <, >, !, = and negative lookahead for =
-    result = re.sub(r"(?<![<>!=])=(?!=)", "==", result)
+    # Bare = -> == (but not <=, >=, !=, ^= which are already handled).
+    # Split on quoted tokens so that = inside string literals is not touched.
+    def _replace_bare_eq_outside_strings(s: str) -> str:
+        parts = re.split(r"('[^']*'|\"[^\"]*\")", s)
+        result_parts = []
+        for i, part in enumerate(parts):
+            if i % 2 == 1:  # inside a quoted literal — leave untouched
+                result_parts.append(part)
+            else:
+                result_parts.append(re.sub(r"(?<![<>!=])=(?!=)", "==", part))
+        return "".join(result_parts)
+
+    result = _replace_bare_eq_outside_strings(result)
 
     # AND/OR keywords
     result = re.sub(r"\bAND\b", "and", result, flags=re.IGNORECASE)
@@ -129,12 +139,14 @@ def _apply_where(rows: list[dict], expr: str) -> list[dict]:
     safe_builtins = {"float": float, "int": int, "str": str, "bool": bool, "len": len, "abs": abs, "round": round}
 
     # Pre-check: compile the translated expression once before iterating rows.
-    # If it has a SyntaxError, fall back to the original expression for all rows.
+    # Fail fast with a clear message if the expression has a syntax error.
     try:
         compile(translated, "<where>", "eval")
         expr_to_use = translated
-    except SyntaxError:
-        expr_to_use = expr
+    except SyntaxError as e:
+        print(f"[extract] --where expression has a syntax error (after SAS translation): {e}", file=sys.stderr)
+        print(f"[extract] Translated form was: {translated}", file=sys.stderr)
+        sys.exit(3)
 
     out = []
     for row in rows:
