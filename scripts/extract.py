@@ -90,7 +90,7 @@ def _translate_sas_where(expr: str) -> str:
     result = re.sub(r"\bNOT\s+IN\b", "not in", result, flags=re.IGNORECASE)
 
     # IN keyword (standalone, not part of "not in" already translated)
-    result = re.sub(r"\bIN\b", "in", result, flags=re.IGNORECASE)
+    result = re.sub(r"(?<!not\s)\bIN\b", "in", result, flags=re.IGNORECASE)
 
     # CONTAINS: COL CONTAINS 'x' -> 'x' in COL
     result = re.sub(
@@ -168,7 +168,10 @@ def _resolve_cols(cols: list[str], keys: list[str]) -> list[str]:
     resolved = []
     for c in cols:
         try:
-            resolved.append(keys[int(c)])
+            idx = int(c)
+            if idx < 0:
+                raise ValueError("negative column index")
+            resolved.append(keys[idx])
         except (ValueError, IndexError):
             resolved.append(c)
     return resolved
