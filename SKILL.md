@@ -101,6 +101,8 @@ python3 "$SKILL/scripts/extract.py" data.csv --out result.json
 python3 "$SKILL/scripts/extract.py" study.xlsx --sheet ADSL --out records.json
 ```
 
+> **SAS WHERE syntax** is accepted and auto-translated (e.g. `SEX = 'F' AND AGE > '50'`). `BETWEEN x AND y` is not supported — use Python: `x <= float(COL or 0) <= y`.
+
 `extract.py` starts the viewer server, waits for it, fetches `/data`, applies filters, kills server, and writes JSON. No browser. No extra steps.
 
 ### Fallback for CSV (no server needed)
@@ -188,6 +190,9 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 
 ## Key Flags (scripts/extract.py)
 
+> **NEVER combine `--raw-top` and `--header-row` in one command.**
+> `--raw-top` = probe pass (returns raw rows with `_col` indices). `--header-row` = extract pass. Always two separate commands.
+
 | Flag | Description |
 |---|---|
 | `--sheet NAME\|INT` | xlsx sheet (name or 0-based index) |
@@ -197,8 +202,10 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 | `--view` | After extraction, open localhost viewer (requires `--out`) |
 | `--port INT` | Server port (0 = auto) |
 | `--indent INT` | JSON indent depth (0 = compact) |
-| `--raw-top PCT` | Return first PCT% of rows as raw arrays (no header detection); min 10 rows. Use for header discovery. |
+| `--raw-top PCT` | Return first PCT% of rows as raw arrays. Each row: `{"_row": N, "_col": [0,1,...], "_cells": [...]}`. Use `_col` indices with `--cols` to avoid re-typing column names. |
 | `--header-row N` | Use row N (1-based) as header, bypassing auto-detection. Use after `--raw-top` probe. |
+
+> **Non-ASCII or special-char headers:** use `_col` index from the probe in `--cols` (e.g. `--cols 0 3 7`). Avoids Unicode/encoding drift when retyping column names.
 
 ---
 
@@ -244,5 +251,6 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 | `python: command not found` (Windows) | Use `py` or `py -3` |
 | `--view` with no `--out` | Add `--out result.json` |
 | extract.py timeout on `.csv` | Use fallback: `py "$SKILL\scripts\csvseljson.py" -i data.csv -o out.json` |
+| `not allowed with argument --raw-top` | Remove `--raw-top`; re-run with `--header-row N` only |
 
 Full table → `reference/error-playbook.md`
