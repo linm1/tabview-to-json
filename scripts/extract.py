@@ -39,6 +39,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -78,8 +79,55 @@ def _fetch_data(port: int) -> dict:
         return json.loads(r.read())
 
 
+def _translate_sas_where(expr: str) -> str:
+    """Translate SAS WHERE syntax to Python boolean expression (pure, no side effects)."""
+    result = expr
+
+    # Strip leading WHERE keyword
+    result = re.sub(r"^\s*WHERE\s+", "", result, flags=re.IGNORECASE)
+
+    # NOT IN before IN (order matters)
+    result = re.sub(r"\bNOT\s+IN\b", "not in", result, flags=re.IGNORECASE)
+
+    # IN keyword (standalone, not part of "not in" already translated)
+    result = re.sub(r"\bIN\b(?!\s+\()", "in", result, flags=re.IGNORECASE)
+    # Also handle IN followed by (
+    result = re.sub(r"\bIN\b", "in", result, flags=re.IGNORECASE)
+
+    # CONTAINS: COL CONTAINS 'x' -> 'x' in COL
+    result = re.sub(
+        r"(\w+)\s+CONTAINS\s+('[^']*'|\"[^\"]*\")",
+        lambda m: f"{m.group(2)} in {m.group(1)}",
+        result,
+        flags=re.IGNORECASE,
+    )
+
+    # ^= -> !=
+    result = re.sub(r"\^=", "!=", result)
+
+    # NE keyword -> !=
+    result = re.sub(r"\bNE\b", "!=", result, flags=re.IGNORECASE)
+
+    # Bare = -> == (but not <=, >=, !=, ^= which are already handled)
+    # Use negative lookbehind for <, >, !, = and negative lookahead for =
+    result = re.sub(r"(?<![<>!=])=(?!=)", "==", result)
+
+    # AND/OR keywords
+    result = re.sub(r"\bAND\b", "and", result, flags=re.IGNORECASE)
+    result = re.sub(r"\bOR\b", "or", result, flags=re.IGNORECASE)
+
+    # NOT keyword (standalone, not part of "not in")
+    result = re.sub(r"\bNOT\b(?!\s+in\b)", "not", result, flags=re.IGNORECASE)
+
+    return result
+
+
 def _apply_where(rows: list[dict], expr: str) -> list[dict]:
     """Filter rows using a Python boolean expression. Column values injected as locals."""
+    translated = _translate_sas_where(expr)
+    if translated != expr:
+        print(f"[extract] SAS→Python: {translated}", file=sys.stderr)
+
     out = []
     for row in rows:
         try:
@@ -88,7 +136,11 @@ def _apply_where(rows: list[dict], expr: str) -> list[dict]:
             ns = dict(row)
             ns["row"] = row
             safe_builtins = {"float": float, "int": int, "str": str, "bool": bool, "len": len, "abs": abs, "round": round}
-            if eval(expr, {"__builtins__": safe_builtins}, ns):  # noqa: S307 — controlled eval
+            try:
+                result = eval(translated, {"__builtins__": safe_builtins}, ns)  # noqa: S307 — controlled eval
+            except SyntaxError:
+                result = eval(expr, {"__builtins__": safe_builtins}, ns)  # noqa: S307 — fallback to original
+            if result:
                 out.append(row)
         except Exception as e:
             print(f"[extract] filter error on row {row}: {e}", file=sys.stderr)
