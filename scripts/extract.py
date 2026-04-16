@@ -90,8 +90,6 @@ def _translate_sas_where(expr: str) -> str:
     result = re.sub(r"\bNOT\s+IN\b", "not in", result, flags=re.IGNORECASE)
 
     # IN keyword (standalone, not part of "not in" already translated)
-    result = re.sub(r"\bIN\b(?!\s+\()", "in", result, flags=re.IGNORECASE)
-    # Also handle IN followed by (
     result = re.sub(r"\bIN\b", "in", result, flags=re.IGNORECASE)
 
     # CONTAINS: COL CONTAINS 'x' -> 'x' in COL
@@ -128,6 +126,16 @@ def _apply_where(rows: list[dict], expr: str) -> list[dict]:
     if translated != expr:
         print(f"[extract] SAS→Python: {translated}", file=sys.stderr)
 
+    safe_builtins = {"float": float, "int": int, "str": str, "bool": bool, "len": len, "abs": abs, "round": round}
+
+    # Pre-check: compile the translated expression once before iterating rows.
+    # If it has a SyntaxError, fall back to the original expression for all rows.
+    try:
+        compile(translated, "<where>", "eval")
+        expr_to_use = translated
+    except SyntaxError:
+        expr_to_use = expr
+
     out = []
     for row in rows:
         try:
@@ -135,11 +143,7 @@ def _apply_where(rows: list[dict], expr: str) -> list[dict]:
             # Also expose `row` itself so callers can use row.get(col, default)
             ns = dict(row)
             ns["row"] = row
-            safe_builtins = {"float": float, "int": int, "str": str, "bool": bool, "len": len, "abs": abs, "round": round}
-            try:
-                result = eval(translated, {"__builtins__": safe_builtins}, ns)  # noqa: S307 — controlled eval
-            except SyntaxError:
-                result = eval(expr, {"__builtins__": safe_builtins}, ns)  # noqa: S307 — fallback to original
+            result = eval(expr_to_use, {"__builtins__": safe_builtins}, ns)  # noqa: S307 — controlled eval
             if result:
                 out.append(row)
         except Exception as e:
