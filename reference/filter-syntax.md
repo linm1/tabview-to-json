@@ -51,6 +51,39 @@ NOT SEX = "M"
 
 ---
 
+## SAS WHERE (auto-translated by `--where`)
+
+`extract.py --where` accepts SAS WHERE syntax and translates it to Python automatically before evaluation. SAS programmers can write natural WHERE expressions.
+
+### Supported operators (all case-insensitive)
+
+| SAS | Python equivalent | Example |
+|-----|-------------------|---------|
+| `COL = 'x'` | `COL == 'x'` | `SEX = 'F'` |
+| `COL ^= 'x'` | `COL != 'x'` | `ARM ^= 'Placebo'` |
+| `COL NE 'x'` | `COL != 'x'` | `ARM NE 'Placebo'` |
+| `COL IN ('a','b')` | `COL in ('a','b')` | `ARM IN ('A', 'B')` |
+| `COL NOT IN ('a','b')` | `COL not in ('a','b')` | `ARM NOT IN ('Placebo')` |
+| `COL CONTAINS 'x'` | `'x' in COL` | `NAME CONTAINS 'Smith'` |
+| `AND` | `and` | `SEX = 'F' AND AGE > '50'` |
+| `OR` | `or` | `ARM = 'A' OR ARM = 'B'` |
+| `NOT` (standalone) | `not` | `NOT SEX = 'F'` |
+| Leading `WHERE` | stripped | `WHERE SEX = 'F'` |
+
+### Not supported
+
+| SAS construct | Use instead |
+|---|---|
+| `BETWEEN x AND y` | `x <= float(COL or 0) <= y` |
+
+### Notes
+
+- All values are strings — numeric comparisons require casting: `int(AGE or 0) > 50`
+- Translation is logged to stderr: `[extract] SAS→Python: <translated>`
+- Pure Python expressions (e.g. `int(AGE or 0) > 50 and SEX == 'F'`) pass through unchanged
+
+---
+
 ## Mode B: Python expression (extract.py --where)
 
 Passed to `extract.py --where "EXPR"`. Evaluated with `eval()` in a restricted namespace where each column name is a variable holding the cell's string value.
