@@ -177,7 +177,12 @@ def _resolve_cols(cols: list[str], keys: list[str]) -> list[str]:
 def _select_cols(rows: list[dict], cols: list[str]) -> list[dict]:
     if not rows:
         return rows
-    resolved = _resolve_cols(cols, list(rows[0].keys()))
+    keys = list(rows[0].keys())
+    resolved = _resolve_cols(cols, keys)
+    known = set(rows[0].keys())
+    unknown = [c for c in resolved if c not in known]
+    if unknown:
+        print(f"[extract] --cols: unknown column(s) (will be empty): {unknown}", file=sys.stderr)
     return [{c: r.get(c, "") for c in resolved} for r in rows]
 
 
