@@ -164,8 +164,21 @@ def _apply_where(rows: list[dict], expr: str) -> list[dict]:
     return out
 
 
+def _resolve_cols(cols: list[str], keys: list[str]) -> list[str]:
+    resolved = []
+    for c in cols:
+        try:
+            resolved.append(keys[int(c)])
+        except (ValueError, IndexError):
+            resolved.append(c)
+    return resolved
+
+
 def _select_cols(rows: list[dict], cols: list[str]) -> list[dict]:
-    return [{c: r.get(c, "") for c in cols} for r in rows]
+    if not rows:
+        return rows
+    resolved = _resolve_cols(cols, list(rows[0].keys()))
+    return [{c: r.get(c, "") for c in resolved} for r in rows]
 
 
 # ---------------------------------------------------------------------------
