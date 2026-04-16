@@ -290,7 +290,7 @@ def parse_xlsx(
                 numbered = [(i + 1, _extract_flat(row_el)) for i, row_el in enumerate(rows_el)]
                 numbered = [(rn, f) for rn, f in numbered if f]  # drop empty rows
                 n = max(int(len(numbered) * raw_top / 100), 10)
-                raw_rows = [{"_row": rn, "_cells": cells} for rn, cells in numbered[:n]]
+                raw_rows = [{"_row": rn, "_col": list(range(len(cells))), "_cells": cells} for rn, cells in numbered[:n]]
                 result[sheet_name] = raw_rows
                 continue  # skip to next sheet
 
@@ -521,10 +521,19 @@ def view_json_array(
             "data": sheets_dict,
         })
     elif ext == '.csv':
-        with open(input_path, newline='', encoding='utf-8-sig') as _f:
-            reader = csv.DictReader(_f)
-            arr = [dict(row) for row in reader]
-        payload = _dumps({"sheets": None, "data": {"": arr}})
+        if raw_top is not None:
+            with open(input_path, newline='', encoding='utf-8-sig') as _f:
+                reader = csv.reader(_f)
+                all_rows = [(i + 1, list(row)) for i, row in enumerate(reader)]
+            all_rows = [(rn, cells) for rn, cells in all_rows if any(c.strip() for c in cells)]
+            n = max(int(len(all_rows) * raw_top / 100), 10)
+            raw_rows = [{"_row": rn, "_col": list(range(len(cells))), "_cells": cells} for rn, cells in all_rows[:n]]
+            payload = _dumps({"sheets": None, "data": {"": raw_rows, "__raw__": True}})
+        else:
+            with open(input_path, newline='', encoding='utf-8-sig') as _f:
+                reader = csv.DictReader(_f)
+                arr = [dict(row) for row in reader]
+            payload = _dumps({"sheets": None, "data": {"": arr}})
     else:
         # JSON array (legacy .json / .jsonl / no extension)
         import json as _json
