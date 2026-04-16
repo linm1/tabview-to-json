@@ -192,6 +192,7 @@ records = [{**r, "AGE": int(r["AGE"] or 0)} for r in records]
 | Keeping server running after done | Always kill with `proc.terminate()` or `kill %1` |
 | Opening browser before server ready | Wait for `/data` to respond (extract.py handles this) |
 | Using `--view` without `--out` | Add `--out result.json` first |
+| **Column names with special characters or Unicode:** After `--raw-top` probe, do NOT re-type column names | Use the `_col` index from the probe output instead. Each raw row includes `_col: [0, 1, 2, ...]` parallel to `_cells`. Pass those integers directly to `--cols` (e.g. `--cols 0 3 7`). This avoids Unicode normalization drift, full/half-width confusion, and punctuation encoding errors. |
 
 ---
 
@@ -222,18 +223,18 @@ Fetch raw rows from the top of the sheet (5%, minimum 10 rows). Always include `
 python scripts/extract.py <file> --sheet <sheet> --raw-top 5 --out probe.json
 ```
 
-Read `probe.json`. Each entry has `_row` (1-based sheet row number) and `_cells` (list of cell values).
+Read `probe.json`. Each entry has `_row` (1-based sheet row number), `_col` (list of 0-based column indices parallel to `_cells`), and `_cells` (list of cell values).
 
 Example output:
 ```json
 [
-  {"_row": 1, "_cells": ["Sponsor Project Number:", "", "", ""]},
-  {"_row": 5, "_cells": ["", "Main Programming", "", "QC Programming"]},
-  {"_row": 6, "_cells": ["Output Type", "Output Identifier", "Title", "QC Programmer(s)"]}
+  {"_row": 1, "_col": [0, 1, 2, 3], "_cells": ["Sponsor Project Number:", "", "", ""]},
+  {"_row": 5, "_col": [0, 1, 2, 3], "_cells": ["", "Main Programming", "", "QC Programming"]},
+  {"_row": 6, "_col": [0, 1, 2, 3], "_cells": ["Output Type", "Output Identifier", "Title", "QC Programmer(s)"]}
 ]
 ```
 
-### Step 2 — Identify Header Row
+### Step 2 — Identify Header Row and Note Column Indices
 
 Scan `_cells` values across rows. Find the row where the cells best match the
 column names the user described (case-insensitive, partial match is fine).
@@ -242,18 +243,28 @@ Example: user wants "QC Programmer", "Output Identifier", "Title"
 → Row 6: `["Output Type", "Output Identifier", "Title", ..., "QC Programmer(s)"]` — match
 → `header_row = 6`
 
-Use the exact cell values from that row as column names in Step 3. Never guess.
+Read `_col` from that probe row — it gives the 0-based index for each cell directly. For the row above, `_col: [0, 1, 2, 3]` means "Output Type" is column 0, "Output Identifier" is column 1, "Title" is column 2, and "QC Programmer(s)" is column 3. Note these indices for use in Step 3.
+
+**If columns have special characters or Unicode:** pass the `_col` integers to `--cols` instead of re-typing the column names. This avoids encoding errors.
 
 ### Step 3 — Extract
 
-Use the identified header row and exact column names from Step 2:
+Use the identified header row from Step 2. Pass column indices from `_col` directly to `--cols`
+to avoid Unicode or encoding issues:
 
 ```
+# Preferred: use _col indices from the probe row (avoids encoding issues)
+python scripts/extract.py <file> --sheet <sheet> --header-row 6 \
+  --cols 1 2 4 3 \
+  --out result.json
+
+# Alternative: use exact cell text from the header row (only safe for ASCII column names)
 python scripts/extract.py <file> --sheet <sheet> --header-row 6 \
   --where "'Mark Lin' in str(row.get('QC Programmer(s)', ''))" \
   --cols "Output Identifier" "Title" "Output Name" "QC Programmer(s)" \
   --out result.json
 ```
 
-Column names in `--cols` and `--where` must match `_cells` values from the header row exactly.
+Column indices passed to `--cols` come directly from the `_col` array in the probe output — do not count positions manually, read them from the probe row.
+If using column names instead (ASCII-safe columns only), they must match `_cells` values from the header row exactly.
 Never guess column names — always derive them from Step 2.
