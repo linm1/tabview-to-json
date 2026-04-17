@@ -4,12 +4,13 @@
 
 ## What This Package Does
 
-Reads any `.csv` or `.xlsx` file, optionally filters rows, and outputs a JSON array.
+Reads any `.csv` or `.xlsx` file, plus `.xlsm` on Windows with Excel installed, optionally filters rows, and outputs a JSON array.
 Two modes:
 1. **Headless** (recommended) — `extract.py` wraps the server automatically. No browser needed.
 2. **Browser** — start viewer manually, interact in browser, export via UI or DevTools.
 
-Both modes require only Python 3.8+. Zero pip installs.
+Both modes require only Python 3.8+. `.xlsm` additionally requires Windows PowerShell and Excel COM. Zero pip installs.
+Header auto-detection works best on wider or visually dense header rows. For narrower 3-4 column tables with preamble rows, use the explicit `--raw-top` → `--header-row` workflow below.
 
 ---
 
@@ -34,6 +35,9 @@ Both modes require only Python 3.8+. Zero pip installs.
 
 ### Headless extraction (no browser)
 
+Prefer headless extraction for agent workflows. Only open the browser viewer when the user explicitly asks to inspect the table visually.
+On Windows in this workspace, substitute `python` for `python3` in the shell examples below.
+
 ```bash
 # CSV — all rows
 python3 scripts/extract.py data.csv --out records.json
@@ -41,7 +45,7 @@ python3 scripts/extract.py data.csv --out records.json
 # xlsx — first sheet, all rows
 python3 scripts/extract.py data.xlsx --out records.json
 
-# xlsx — named sheet, filter, select columns
+# xlsx/xlsm — named sheet, filter, select columns
 python3 scripts/extract.py study.xlsx \
   --sheet ADSL \
   --where "int(AGE or 0) > 50 and SEX == 'F'" \
@@ -84,13 +88,14 @@ kill %1
 User wants tabular data as JSON
 │
 ├─ Has filter condition?
-│   ├─ Simple (Python-expressible): use extract.py --where
-│   └─ Complex (SAS WHERE syntax): start browser viewer,
+│   ├─ Simple or SAS-like: use extract.py --where
+│   └─ Visual/manual filtering requested: start browser viewer,
 │      fill filter input, then fetch /data
 │
 ├─ File type?
 │   ├─ .csv  → extract.py directly
 │   ├─ .xlsx → extract.py (headless) or viewer (visual)
+│   ├─ .xlsm → extract.py on Windows with Excel installed
 │   └─ .xls  → STOP: not supported. Ask user to save as .xlsx
 │
 └─ Output needed?
@@ -149,10 +154,10 @@ python3 scripts/extract.py data.xlsx --out - | gzip > records.json.gz
 
 | Platform | Python command | Notes |
 |---|---|---|
-| Windows | `py` or `py -3` | Use `py`, not `python` — `python` is often not on PATH on Windows |
+| Windows | `python` | In this VS Code workspace, use `python` directly. If it is unavailable in another Windows environment, fall back to `py`. |
 | macOS/Linux | `python3` | `python` may be Python 2 on older systems |
 | GitHub Codespaces | `python3` | Pre-installed |
-| Any | `py --version` or `python3 --version` | Must be 3.8+ |
+| Any | `python --version` or `python3 --version` | Must be 3.8+ |
 
 No virtual environment needed. No requirements.txt. The scripts live in `scripts/` inside the skill directory.
 
@@ -253,18 +258,21 @@ Use the identified header row from Step 2. Pass column indices from `_col` direc
 to avoid Unicode or encoding issues:
 
 ```
-# Preferred: use _col indices from the probe row (avoids encoding issues)
+# Preferred: use the header name for the filter and _col indices for column selection.
 python scripts/extract.py <file> --sheet <sheet> --header-row 6 \
-  --cols 1 2 4 3 \
+  --where "'Mark Lin' in str(row.get('QC Programmer(s)', ''))" \
+  --cols 1 2 9 12 14 \
   --out result.json
 
 # Alternative: use exact cell text from the header row (only safe for ASCII column names)
 python scripts/extract.py <file> --sheet <sheet> --header-row 6 \
   --where "'Mark Lin' in str(row.get('QC Programmer(s)', ''))" \
-  --cols "Output Identifier" "Title" "Output Name" "QC Programmer(s)" \
+  --cols "Output Identifier" "Title" "Output Name" "QC Program Name\n(.r / .sas)" "QC Programmer(s)" \
   --out result.json
 ```
 
 Column indices passed to `--cols` come directly from the `_col` array in the probe output — do not count positions manually, read them from the probe row.
+Using the header name in `row.get(...)` for `--where` and indices in `--cols` is the most reliable one-shot second pass for this workbook shape.
+If the header row repeats a label, the first occurrence keeps its original name and later duplicates become ` [2]`, ` [3]`, and so on during extraction.
 If using column names instead (ASCII-safe columns only), they must match `_cells` values from the header row exactly.
 Never guess column names — always derive them from Step 2.

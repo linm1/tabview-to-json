@@ -144,21 +144,63 @@ def _ps_escape(path: str) -> str:
     return path.replace("'", "''")
 
 
-def _looks_like_header(flat: list, min_cols: int = 3, max_cell_len: int = 40) -> bool:
+def _dedupe_headers(headers: Sequence[str]) -> List[str]:
+    """Preserve duplicate header columns by suffixing later occurrences.
+
+    The first occurrence keeps its original name so existing filters like
+    row.get('QC Programmer(s)', '') still work. Later duplicates get a
+    stable " [2]", " [3]", ... suffix.
+    """
+    counts: Dict[str, int] = {}
+    unique: List[str] = []
+    for header in headers:
+        count = counts.get(header, 0) + 1
+        counts[header] = count
+        unique.append(header if count == 1 else f"{header} [{count}]")
+    return unique
+
+
+def _looks_like_header(
+    flat: list,
+    min_cols: int = 6,
+    min_dense_cols: int = 5,
+    min_density: float = 0.6,
+    max_cell_len: int = 40,
+) -> bool:
     """Return True if row looks like a column header row.
 
-    A header row has >= min_cols non-empty short strings (not pure numbers).
-    None values are ignored. Preamble rows (titles, key-value pairs, group labels)
-    typically have fewer populated cells or contain long text / numeric values.
+    A header row has either:
+    - >= min_cols non-empty short strings, or
+    - a dense 5-column-style row where nearly every visible cell is a short string.
+
+    None values are ignored. Preamble rows (titles, key-value pairs, sparse group
+    labels) typically have too few populated cells or too much empty span.
     """
     short_strings = []
-    for v in flat:
+    populated = 0
+    first_nonempty = None
+    last_nonempty = None
+    for idx, v in enumerate(flat):
         if v is None:
             continue
         cell_str = str(v).strip()
-        if cell_str and len(cell_str) <= max_cell_len and not _is_numeric(cell_str):
+        if not cell_str:
+            continue
+        populated += 1
+        if first_nonempty is None:
+            first_nonempty = idx
+        last_nonempty = idx
+        if len(cell_str) <= max_cell_len and not _is_numeric(cell_str):
             short_strings.append(cell_str)
-    return len(short_strings) >= min_cols
+
+    short_count = len(short_strings)
+    if short_count >= min_cols:
+        return True
+    if short_count < min_dense_cols or first_nonempty is None or last_nonempty is None:
+        return False
+
+    visible_span = last_nonempty - first_nonempty + 1
+    return populated == short_count and visible_span > 0 and (short_count / visible_span) >= min_density
 
 
 def parse_xlsx(
@@ -256,6 +298,15 @@ def parse_xlsx(
             ws_root = ET.fromstring(zf.read(fname))
             rows_el = ws_root.findall('.//wb:sheetData/wb:row', NS)
 
+            def _sheet_row_number(row_el, fallback: int) -> int:
+                raw_num = row_el.get('r')
+                if raw_num is None:
+                    return fallback
+                try:
+                    return int(raw_num)
+                except ValueError:
+                    return fallback
+
             def _extract_flat(row_el) -> List:
                 """Extract cell values from a row element into a flat list."""
                 cells = row_el.findall('wb:c', NS)
@@ -275,7 +326,7 @@ def parse_xlsx(
                     elif t == 'inlineStr':
                         val = _text(is_el.find('wb:t', NS)) if is_el is not None else ''
                     elif t == 'b':
-                        val = True if (v_el is not None and v_el.text == '1') else False
+                        val = '1' if (v_el is not None and v_el.text == '1') else '0'
                     else:
                         val = v_el.text if v_el is not None else ''
                     row_vals[col_idx] = val
@@ -287,7 +338,10 @@ def parse_xlsx(
             # --- RAW-TOP MODE ---
             if raw_top is not None:
                 # Preserve actual 1-based sheet row numbers before filtering empties.
-                numbered = [(i + 1, _extract_flat(row_el)) for i, row_el in enumerate(rows_el)]
+                numbered = [
+                    (_sheet_row_number(row_el, i + 1), _extract_flat(row_el))
+                    for i, row_el in enumerate(rows_el)
+                ]
                 numbered = [(rn, f) for rn, f in numbered if f]  # drop empty rows
                 n = max(int(len(numbered) * raw_top / 100), 10)
                 raw_rows = [{"_row": rn, "_col": list(range(len(cells))), "_cells": cells} for rn, cells in numbered[:n]]
@@ -298,7 +352,8 @@ def parse_xlsx(
             header_found: bool = False
             data_rows: List[Dict] = []
 
-            for row_num, row_el in enumerate(rows_el, start=1):
+            for fallback_row_num, row_el in enumerate(rows_el, start=1):
+                row_num = _sheet_row_number(row_el, fallback_row_num)
                 flat = _extract_flat(row_el)
 
                 if not flat:
@@ -309,7 +364,7 @@ def parse_xlsx(
                     if row_num < header_row:
                         continue  # discard preamble
                     elif row_num == header_row:
-                        header = [str(v) for v in flat]
+                        header = _dedupe_headers([str(v) for v in flat])
                         header_found = True
                     else:
                         rec = {h: (flat[j] if j < len(flat) else '') for j, h in enumerate(header)}
@@ -318,7 +373,7 @@ def parse_xlsx(
                     # Auto-detect heuristic path
                     if not header_found:
                         if _looks_like_header(flat):
-                            header = [str(v) for v in flat]
+                            header = _dedupe_headers([str(v) for v in flat])
                             header_found = True
                         # else: skip preamble row — header not yet found
                     else:
@@ -515,9 +570,9 @@ def view_json_array(
                     os.unlink(abs_tmp)
         else:
             sheets_dict = parse_xlsx(input_path, sheet=sheet, raw_top=raw_top, header_row=header_row)
-        sheet_names = list(sheets_dict.keys())
+        sheet_names = [name for name in sheets_dict.keys() if name != '__raw__']
         payload = _dumps({
-            "sheets": sheet_names if len(sheet_names) > 1 else None,
+            "sheets": sheet_names,
             "data": sheets_dict,
         })
     elif ext == '.csv':

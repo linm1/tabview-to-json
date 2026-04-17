@@ -31,7 +31,12 @@ def test_looks_like_header_long_text_preamble():
     assert _looks_like_header(row) is False
 
 def test_looks_like_header_group_label_row():
-    row = ["", "", "", "", "Main Programming", "", "", "QC Programming", "", ""]
+    row = [
+        "", "", "", "", "", "", "", "",
+        "Main Programming", "", "", "", "QC Programming", "", "",
+        "Biostatistics QC", "", "", "PK/PD Review", "",
+        "Deliverable Review", "",
+    ]
     assert _looks_like_header(row) is False
 
 def test_looks_like_header_header_at_row1():
@@ -39,13 +44,18 @@ def test_looks_like_header_header_at_row1():
     assert _looks_like_header(row) is True
 
 def test_looks_like_header_exactly_six_cols():
-    # Six short text columns — well above the min_cols=3 threshold
+    # Six short text columns is the minimum valid header density.
     row = ["ColA", "ColB", "ColC", "ColD", "ColE", "ColF"]
     assert _looks_like_header(row) is True
 
-def test_looks_like_header_five_cols_above_threshold():
-    # Five short text columns — above the min_cols=3 threshold, should pass
+def test_looks_like_header_dense_five_col_row():
+    # Dense 5-column headers should still auto-detect successfully.
     row = ["ColA", "ColB", "ColC", "ColD", "ColE"]
+    assert _looks_like_header(row) is True
+
+def test_looks_like_header_indented_dense_five_col_row():
+    # Leading blanks should not penalize a real 5-column header.
+    row = ["", "", "", "", "", "ColA", "ColB", "ColC", "ColD", "ColE"]
     assert _looks_like_header(row) is True
 
 
