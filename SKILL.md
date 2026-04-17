@@ -49,25 +49,15 @@ If `python` is unavailable in a different Windows environment, fall back to `py`
 
 ## Script Location
 
-The scripts live in the skill directory's `scripts/` subfolder. Your working directory is usually **not** the skill directory, so use the absolute path:
+The scripts live in the skill directory's `scripts/` subfolder, which is a Python package. You read this SKILL.md from disk — use that file's directory as the skill dir, then `cd` there and run as a module:
 
-```powershell
-# Windows PowerShell — use python directly in this workspace
-$SKILL = "$env:USERPROFILE\.claude\skills\tabview-to-json"
-python "$SKILL\scripts\extract.py" data.csv
-python "$SKILL\scripts\csvseljson.py" view result.json
+```
+# All platforms — cd to the directory containing this SKILL.md, then:
+python -m scripts data.csv --out result.json
+python -m scripts view result.json
 ```
 
-```bash
-# macOS / Linux
-SKILL="$HOME/.claude/skills/tabview-to-json"
-python3 "$SKILL/scripts/extract.py" data.csv
-```
-
-If you're already cd'd into the skill directory (the folder containing this SKILL.md), the shorter form works:
-```bash
-python scripts/extract.py data.csv
-```
+Use `python` on Windows, `python3` on macOS/Linux.
 
 ---
 
@@ -75,27 +65,21 @@ python scripts/extract.py data.csv
 
 Run the bundled script directly. Do NOT write your own csv/xlsx parsing code.
 
-```powershell
-# Windows — full absolute path (works from any working directory)
-$SKILL = "$env:USERPROFILE\.claude\skills\tabview-to-json"
+```
+# cd to the directory containing this SKILL.md, then:
 
 # CSV, all rows
-python "$SKILL\scripts\extract.py" data.csv --out result.json
+python -m scripts data.csv --out result.json
 
 # xlsx, filtered, specific columns
-python "$SKILL\scripts\extract.py" study.xlsx `
-  --sheet ADSL `
-  --where "int(AGE or 0) > 18 and SEX == 'F'" `
-  --cols USUBJID AGE SEX ARM `
+python -m scripts study.xlsx \
+  --sheet ADSL \
+  --where "int(AGE or 0) > 18 and SEX == 'F'" \
+  --cols USUBJID AGE SEX ARM \
   --out records.json
 ```
 
-```bash
-# macOS/Linux
-SKILL="$HOME/.claude/skills/tabview-to-json"
-python3 "$SKILL/scripts/extract.py" data.csv --out result.json
-python3 "$SKILL/scripts/extract.py" study.xlsx --sheet ADSL --out records.json
-```
+Use `python` on Windows, `python3` on macOS/Linux.
 
 > **SAS WHERE syntax** is accepted and auto-translated (e.g. `SEX = 'F' AND AGE > '50'`). `BETWEEN x AND y` is not supported — use Python: `x <= float(COL or 0) <= y`.
 
@@ -105,14 +89,9 @@ python3 "$SKILL/scripts/extract.py" study.xlsx --sheet ADSL --out records.json
 
 If the server fails to start (port conflict, permissions), convert CSV directly:
 
-```powershell
-# Windows
-python "$SKILL\scripts\csvseljson.py" -i data.csv -o records.json
 ```
-
-```bash
-# macOS/Linux
-python3 "$SKILL/scripts/csvseljson.py" -i data.csv -o records.json
+# cd to skill dir, then:
+python -m scripts -i data.csv -o records.json
 ```
 
 ---
@@ -121,13 +100,13 @@ python3 "$SKILL/scripts/csvseljson.py" -i data.csv -o records.json
 
 Keep JSON extraction headless by default. Only add `--view` when the user explicitly wants to inspect the extracted data in a browser.
 
-```powershell
-# Windows — extract and open viewer
-python "$SKILL\scripts\extract.py" data.csv --out result.json --view
-python "$SKILL\scripts\extract.py" study.xlsx --sheet ADSL --out result.json --view
+```
+# cd to skill dir, then:
+python -m scripts data.csv --out result.json --view
+python -m scripts study.xlsx --sheet ADSL --out result.json --view
 
 # Open an already-extracted JSON file
-python "$SKILL\scripts\csvseljson.py" view result.json
+python -m scripts view result.json
 ```
 
 The viewer blocks until Ctrl+C. Tell the user: `"Table viewer running at http://127.0.0.1:<port>/ — Ctrl+C to stop."`
@@ -136,19 +115,11 @@ The viewer blocks until Ctrl+C. Tell the user: `"Table viewer running at http://
 
 To combine all rows from multiple sheets into one JSON array, extract each sheet separately then merge:
 
-```powershell
-# Windows
-$SKILL = "$env:USERPROFILE\.claude\skills\tabview-to-json"
-python "$SKILL\scripts\extract.py" data.xlsx --sheet Sheet1 --out sheet1.json
-python "$SKILL\scripts\extract.py" data.xlsx --sheet Sheet2 --out sheet2.json
-python -c "import json; a=json.load(open('sheet1.json')); b=json.load(open('sheet2.json')); json.dump(a+b, open('combined.json','w'))"
 ```
-
-```bash
-# macOS/Linux
-python3 "$SKILL/scripts/extract.py" data.xlsx --sheet Sheet1 --out /tmp/s1.json
-python3 "$SKILL/scripts/extract.py" data.xlsx --sheet Sheet2 --out /tmp/s2.json
-python3 -c "import json; a=json.load(open('/tmp/s1.json')); b=json.load(open('/tmp/s2.json')); json.dump(a+b, open('combined.json','w'))"
+# cd to skill dir, then:
+python -m scripts data.xlsx --sheet Sheet1 --out sheet1.json
+python -m scripts data.xlsx --sheet Sheet2 --out sheet2.json
+python -c "import json; a=json.load(open('sheet1.json')); b=json.load(open('sheet2.json')); json.dump(a+b, open('combined.json','w'))"
 ```
 
 Note: rows from different sheets will have different column sets (they're just merged into one flat array). If the user wants them labelled per sheet, add a `_sheet` key before merging.
@@ -224,9 +195,9 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 > For `.xlsm`/`.xlsx` files with unknown structure, use this workflow:
 >
 > **Step 0 — Discover sheets (only needed when user hasn't specified a sheet):**
-> Run with a nonexistent sheet name to see the available list:
-> ```powershell
-> python "$SKILL\scripts\extract.py" file.xlsm --sheet _dummy_ 2>&1
+> Run with a nonexistent sheet name to see the available list (cd to skill dir first):
+> ```
+> python -m scripts file.xlsm --sheet _dummy_ 2>&1
 > # Error output: Sheet '_dummy_' not found. Available: _Enable_Macros_, _ListVals, Status, Comments, ...
 > ```
 > Pick the sheet whose name best matches what the user is looking for. Skip sheets starting with `_` (those are metadata/helper sheets). Prefer descriptive names like "Status", "Data", "Report" over generic ones.
@@ -236,10 +207,10 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 > **Step 3 — Extract:** `--sheet <chosen_sheet> --header-row N` to extract using the identified header row.
 >
 > **Preferred second pass when filtering Mark Lin from the Status sheet:**
-> ```powershell
-> python "$SKILL\scripts\extract.py" file.xlsm --sheet Status --header-row 6 `
->   --where "'Mark Lin' in str(row.get('QC Programmer(s)', ''))" `
->   --cols 1 2 9 12 14 `
+> ```
+> python -m scripts file.xlsm --sheet Status --header-row 6 \
+>   --where "'Mark Lin' in str(row.get('QC Programmer(s)', ''))" \
+>   --cols 1 2 9 12 14 \
 >   --out result.json
 > ```
 > Use `row.get(...)` for the special-character filter column and `_col` indices for `--cols` so the second pass stays one-shot and robust.
@@ -250,7 +221,7 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 
 | Error | Fix |
 |---|---|
-| `extract.py not found` | Use absolute path: `python "$env:USERPROFILE\.claude\skills\tabview-to-json\scripts\extract.py"` |
+| `extract.py not found` | `cd` to skill dir (directory containing this SKILL.md), then run `python -m scripts` |
 | `Sheet 'X' not found` | Check "Available:" list in error output |
 | Exit code 3 | Fix `--where` expr; test in Python REPL first |
 | `0 rows` after filter | Relax condition; cast numeric: `int(AGE or 0)` |
@@ -258,7 +229,7 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 | Port in use | Use `--port 0` |
 | `python: command not found` (Windows) | Fall back to `py` or a full interpreter path |
 | `--view` with no `--out` | Add `--out result.json` |
-| extract.py timeout on `.csv` | Use fallback: `python "$SKILL\scripts\csvseljson.py" -i data.csv -o out.json` |
+| extract.py timeout on `.csv` | Use fallback: `cd` to skill dir, then `python -m scripts -i data.csv -o out.json` |
 | `not allowed with argument --raw-top` | Remove `--raw-top`; re-run with `--header-row N` only |
 
 Full table → `reference/error-playbook.md`
