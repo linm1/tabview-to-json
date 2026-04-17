@@ -25,9 +25,6 @@ Header auto-detection works best on wider or visually dense header rows. For nar
 | `reference/filter-syntax.md` | WHERE / Python filter expression reference |
 | `reference/api-contract.md` | `/data` HTTP endpoint spec |
 | `reference/error-playbook.md` | Error → fix lookup table |
-| `examples/basic.sh` | CSV → JSON example |
-| `examples/xlsx_multisheet.sh` | xlsx all sheets example |
-| `examples/filter_export.py` | Python filter pipeline example |
 
 ---
 
@@ -40,13 +37,13 @@ On Windows in this workspace, substitute `python` for `python3` in the shell exa
 
 ```bash
 # CSV — all rows
-python3 scripts/extract.py data.csv --out records.json
+python scripts/extract.py data.csv --out records.json
 
 # xlsx — first sheet, all rows
-python3 scripts/extract.py data.xlsx --out records.json
+python scripts/extract.py data.xlsx --out records.json
 
 # xlsx/xlsm — named sheet, filter, select columns
-python3 scripts/extract.py study.xlsx \
+python scripts/extract.py study.xlsx \
   --sheet ADSL \
   --where "int(AGE or 0) > 50 and SEX == 'F'" \
   --cols USUBJID AGE SEX ARM \
@@ -57,20 +54,20 @@ python3 scripts/extract.py study.xlsx \
 
 ```bash
 # Extract + open viewer (blocks until Ctrl+C)
-python3 scripts/extract.py data.xlsx --out result.json --view
+python scripts/extract.py data.xlsx --out result.json --view
 
 # Open an already-extracted JSON file
-python3 scripts/csvseljson.py view result.json
+python scripts/csvseljson.py view result.json
 ```
 
 ### Browser-based (with Chrome DevTools MCP)
 
 ```bash
 # 1. Start server (background)
-python3 scripts/csvseljson.py view data.xlsx --port 8765 --no-open &
+python scripts/csvseljson.py view data.xlsx --port 8765 --no-open &
 
 # 2. Interact via DevTools or browser, then fetch result
-curl -s http://127.0.0.1:8765/data | python3 -c "
+curl -s http://127.0.0.1:8765/data | python -c "
 import json,sys; d=json.load(sys.stdin)
 sheet=list(d['data'].keys())[0]
 print(json.dumps(d['data'][sheet], indent=2))
@@ -113,7 +110,7 @@ User wants tabular data as JSON
 import subprocess, json
 
 result = subprocess.run(
-    ["python3", "scripts/extract.py", "data.xlsx",
+    ["python", "scripts/extract.py", "data.xlsx",
      "--sheet", "ADSL",
      "--where", "int(AGE or 0) > 18",
      "--indent", "0"],
@@ -130,22 +127,22 @@ import subprocess, json
 
 # Get all sheets
 result = subprocess.run(
-    ["python3", "scripts/extract.py", "study.xlsx", "--indent", "0"],
+    ["python", "scripts/extract.py", "study.xlsx", "--indent", "0"],
     capture_output=True, text=True
 )
 records = json.loads(result.stdout)
 
 # Or fetch raw /data for all sheets at once
 import urllib.request, threading, time
-# (see examples/xlsx_multisheet.sh for full script)
+# Start csvseljson.py view, poll /data, split by sheet key, write per-sheet JSON
 ```
 
 ### Pattern 3: Pipe into another tool
 
 ```bash
-python3 scripts/extract.py data.xlsx --sheet ADSL --indent 0 | jq '.[] | select(.ARM == "Placebo")'
-python3 scripts/extract.py data.csv | python3 next_analysis.py
-python3 scripts/extract.py data.xlsx --out - | gzip > records.json.gz
+python scripts/extract.py data.xlsx --sheet ADSL --indent 0 | jq '.[] | select(.ARM == "Placebo")'
+python scripts/extract.py data.csv | python next_analysis.py
+python scripts/extract.py data.xlsx --out - | gzip > records.json.gz
 ```
 
 ---
@@ -203,76 +200,152 @@ records = [{**r, "AGE": int(r["AGE"] or 0)} for r in records]
 
 ## Three-Step Extraction for Unknown Files
 
-Use this workflow for any `.xlsm` or `.xlsx` file with unknown structure, or when
-the user describes columns in natural language (e.g., "qc programmer", "output id").
+Use this workflow for `.xlsm` or `.xlsx` files with unknown structure, or when the user describes columns in natural language (e.g., "qc programmer", "output id").
 
-### Step 0 — Discover Available Sheets (when the user hasn't specified a sheet)
+### When to skip this workflow
 
-If the user has told you which sheet to use, skip this step. Otherwise, discover sheets by running with an intentionally wrong sheet name — the error message lists all available sheets:
+| Situation | Action |
+|---|---|
+| File is CSV | Go direct — `python scripts/extract.py file.csv --out result.json` |
+| xlsx, user named the sheet and exact column headers | Go direct with `--sheet` and `--cols` — no probe needed |
+| xlsx/xlsm with unknown structure, OR columns described in natural language | Use the 3-step workflow below |
 
-```
-python scripts/extract.py <file> --sheet _dummy_ 2>&1
-# → ValueError: Sheet '_dummy_' not found. Available: _Enable_Macros_, _ListVals, Status, Comments, ...
-```
+---
 
-From the `Available:` list, pick the sheet whose name best matches the user's task:
-- Skip sheets starting with `_` — these are internal metadata/helper tabs
-- Prefer descriptive names that match the task ("Status", "Data", "Deliverables", "Report")
-- If multiple candidate sheets exist, pick the one most likely to contain the requested data — don't guess blindly, use the name as a signal
+### Worked Example A — xlsm with preamble rows
 
-### Step 1 — Raw Probe
+**Scenario:** User has `file.xlsm`, doesn't know the sheet name, wants rows for QC Programmer "Mark Lin" with columns Output Identifier, Title, Output Name, QC Program Name, QC Programmer.
 
-Fetch raw rows from the top of the sheet (5%, minimum 10 rows). Always include `--sheet` — without it, the first sheet (often a cover or instructions page) is probed instead of your target:
+Only the final `--out` file goes where the user asks. The probe writes to **stdout** — no temp file, no cleanup needed. Capture it in memory.
 
-```
-python scripts/extract.py <file> --sheet <sheet> --raw-top 5 --out probe.json
-```
-
-Read `probe.json`. Each entry has `_row` (1-based sheet row number), `_col` (list of 0-based column indices parallel to `_cells`), and `_cells` (list of cell values).
-
-Example output:
-```json
-[
-  {"_row": 1, "_col": [0, 1, 2, 3], "_cells": ["Sponsor Project Number:", "", "", ""]},
-  {"_row": 5, "_col": [0, 1, 2, 3], "_cells": ["", "Main Programming", "", "QC Programming"]},
-  {"_row": 6, "_col": [0, 1, 2, 3], "_cells": ["Output Type", "Output Identifier", "Title", "QC Programmer(s)"]}
-]
-```
-
-### Step 2 — Identify Header Row and Note Column Indices
-
-Scan `_cells` values across rows. Find the row where the cells best match the
-column names the user described (case-insensitive, partial match is fine).
-
-Example: user wants "QC Programmer", "Output Identifier", "Title"
-→ Row 6: `["Output Type", "Output Identifier", "Title", ..., "QC Programmer(s)"]` — match
-→ `header_row = 6`
-
-Read `_col` from that probe row — it gives the 0-based index for each cell directly. For the row above, `_col: [0, 1, 2, 3]` means "Output Type" is column 0, "Output Identifier" is column 1, "Title" is column 2, and "QC Programmer(s)" is column 3. Note these indices for use in Step 3.
-
-**If columns have special characters or Unicode:** pass the `_col` integers to `--cols` instead of re-typing the column names. This avoids encoding errors.
-
-### Step 3 — Extract
-
-Use the identified header row from Step 2. Pass column indices from `_col` directly to `--cols`
-to avoid Unicode or encoding issues:
+#### Step 0 — Discover sheets
 
 ```
-# Preferred: use the header name for the filter and _col indices for column selection.
-python scripts/extract.py <file> --sheet <sheet> --header-row 6 \
+python scripts/extract.py file.xlsm --sheet _dummy_ 2>&1
+```
+
+Stderr output:
+```
+ValueError: Sheet '_dummy_' not found. Available: _Enable_Macros_, _ListVals, _SharePoint, Status, Comments, Signature Page, _WorkDone, _hid
+```
+
+**Read:** Skip sheets starting with `_` (internal tabs). `Status` matches "deliverable tracking" — pick it.
+
+#### Step 1 — Raw probe (stdout — no temp file)
+
+Omit `--out` so probe output goes to stdout. Capture it directly:
+
+```python
+import subprocess, json
+
+probe = subprocess.run(
+    ["python", "scripts/extract.py", "file.xlsm",
+     "--sheet", "Status", "--raw-top", "5"],
+    capture_output=True, text=True
+)
+rows = json.loads(probe.stdout)
+```
+
+```bash
+# Shell: capture to variable, no file written
+PROBE=$(python scripts/extract.py file.xlsm --sheet Status --raw-top 5)
+# then parse $PROBE with python -c or jq
+```
+
+Probe output (condensed — only non-empty cells, first 16 columns):
+
+```
+_row=1  col0:"Sponsor Project Number:"   col3:"Parexel Project Number:"
+_row=2  col0:"Sponsor Name:"             col3:"Deliverable Type:"
+_row=3  col0:"Deliverable Version:"      col1:"1"   col3:"Deliverable Date:"
+_row=4  (empty)
+_row=5  col8:"Main Programming"          col12:"QC Programming"   col15:"Biostatistics QC"
+_row=6  col0:"Output Type"              col1:"Output Identifier"   col2:"Title"
+        col3:"Programming QC Method"     col8:"Main Program Name\n(.r / .sas)"
+        col9:"Output Name"              col11:"Main Programmer(s)"
+        col12:"QC Program Name\n(.r / .sas)"   col14:"QC Programmer(s)"
+```
+
+#### Step 2 — Identify header row and column indices
+
+**Read:** Row 6 has dense short label strings across many columns — that's the header. Rows 1–3 are metadata (key–value pairs). Row 5 is a group label row (sparse). `header_row = 6`.
+
+Map user's requested columns to `_col` indices from row 6:
+- "Output Identifier" → col **1**
+- "Title" → col **2**
+- "Output Name" → col **9**
+- "QC Program Name" → col **12**
+- "QC Programmer" → col **14**
+
+Use indices (not re-typed names) — column 12 header contains `\n` which causes encoding drift.
+
+#### Step 3 — Extract
+
+No cleanup needed — probe left no files on disk.
+
+```python
+import subprocess, json
+
+result = subprocess.run(
+    ["python", "scripts/extract.py", "file.xlsm",
+     "--sheet", "Status",
+     "--header-row", "6",
+     "--where", "'Mark Lin' in str(row.get('QC Programmer(s)', ''))",
+     "--cols", "1", "2", "9", "12", "14",
+     "--out", "result.json"],
+    capture_output=True, text=True
+)
+print(result.stderr)  # e.g. "[extract] Filter: 24 → 17 rows"
+```
+
+```bash
+# Shell
+python scripts/extract.py file.xlsm \
+  --sheet Status --header-row 6 \
   --where "'Mark Lin' in str(row.get('QC Programmer(s)', ''))" \
   --cols 1 2 9 12 14 \
   --out result.json
-
-# Alternative: use exact cell text from the header row (only safe for ASCII column names)
-python scripts/extract.py <file> --sheet <sheet> --header-row 6 \
-  --where "'Mark Lin' in str(row.get('QC Programmer(s)', ''))" \
-  --cols "Output Identifier" "Title" "Output Name" "QC Program Name\n(.r / .sas)" "QC Programmer(s)" \
-  --out result.json
+# stderr: [extract] Filter: 24 → 17 rows
 ```
 
-Column indices passed to `--cols` come directly from the `_col` array in the probe output — do not count positions manually, read them from the probe row.
-Using the header name in `row.get(...)` for `--where` and indices in `--cols` is the most reliable one-shot second pass for this workbook shape.
-If the header row repeats a label, the first occurrence keeps its original name and later duplicates become ` [2]`, ` [3]`, and so on during extraction.
-If using column names instead (ASCII-safe columns only), they must match `_cells` values from the header row exactly.
-Never guess column names — always derive them from Step 2.
+Expected output shape (17 rows):
+```json
+[
+  {
+    "Output Identifier": "Table 14.2.3.5.1a",
+    "Title": "Summary of Serum Hepcidin Over Time Full Analysis Set",
+    "Output Name": "t_hepc_sum.rtf",
+    "QC Program Name\n(.r / .sas)": "qc_t_lab_sum",
+    "QC Programmer(s)": "Mark Lin"
+  },
+  ...
+]
+```
+
+---
+
+### Worked Example B — xlsx with standard header (go direct)
+
+**Scenario:** User has `study.xlsx`, wants female subjects older than 50 from the ADSL sheet.
+Sheet name and columns are known → **skip the 3-step, go direct.**
+
+```bash
+python scripts/extract.py study.xlsx \
+  --sheet ADSL \
+  --where "int(AGE or 0) > 50 and SEX == 'F'" \
+  --cols USUBJID AGE SEX ARM \
+  --out result.json
+# stderr: [extract] Filter: 8 → 3 rows
+```
+
+No probe needed. Auto-detect handles standard row-1 headers. Use `int(AGE or 0)` because all values are strings — the `or 0` guards empty cells.
+
+---
+
+### Rules for the probe workflow
+
+- **`_row`** is the 1-based sheet row number — pass it directly to `--header-row`. Do not count array positions.
+- **`_col`** gives 0-based column indices parallel to `_cells` — pass them to `--cols`. Never re-type column names with special characters or newlines.
+- **Never combine `--raw-top` and `--header-row`** in one command. Probe pass first, extract pass second.
+- **Probe to stdout, not a file.** Omit `--out` on the `--raw-top` pass — capture stdout in memory. This avoids Windows temp-directory permission issues and leaves no cleanup. Only the final extraction uses `--out`.
+- If the header row repeats a label, first occurrence keeps its name; later duplicates become ` [2]`, ` [3]`, etc. Index-based `--cols` sidesteps this entirely.
