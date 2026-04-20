@@ -2,10 +2,10 @@
 name: tabview-to-json
 description: >
   Extracts rows from CSV and xlsx files, plus xlsm files on Windows with Excel
-  installed, into a JSON array using bundled
-  scripts (scripts/extract.py and scripts/csvseljson.py). Supports headless
-  extraction, Python filter expressions, column selection, multi-sheet xlsx,
-  and an optional localhost browser viewer. Use this skill whenever a user
+  installed, into a JSON array using scripts/extract.py as the agent-facing
+  CLI. Supports headless extraction, Python filter expressions, column
+  selection, multi-sheet xlsx, and an optional localhost browser viewer via
+  --view. Use this skill whenever a user
   wants to convert a spreadsheet or CSV to JSON, filter tabular data, extract
   specific columns or sheets from xlsx files, render/view tabular data in a
   browser, or pipe tabular data into another tool. Trigger: /tabview-to-json
@@ -17,7 +17,9 @@ description: >
 
 **Bundled scripts** (always run these — do not write your own CSV/xlsx parser):
 - `scripts/extract.py` — headless CLI: extracts to JSON, optional `--view` to open browser
-- `scripts/csvseljson.py` — viewer server + CSV converter
+- `scripts/csvseljson.py` — internal viewer server used by `extract.py` and optional manual viewer support
+
+For agent workflows, always use the `extract.py` entrypoint, either as `python scripts/extract.py ...` or `python -m scripts ...` after `cd` into the skill directory. Only use `python -m scripts view ...` when the user explicitly wants a manual browser session.
 
 **Reference files** (read when needed):
 - `reference/filter-syntax.md` — `--where` expression guide
@@ -34,13 +36,13 @@ In the VS Code terminal on this machine, use `python` directly on Windows. Do no
 ```powershell
 # Windows — preferred in this workspace
 python scripts\extract.py data.csv --out result.json
-python scripts\csvseljson.py view result.json
+python -m scripts view result.json
 ```
 
 ```bash
 # macOS/Linux
 python3 scripts/extract.py data.csv --out result.json
-python3 scripts/csvseljson.py view result.json
+python3 -m scripts view result.json
 ```
 
 If `python` is unavailable in a different Windows environment, fall back to `py` or a full interpreter path.
@@ -85,14 +87,7 @@ Use `python` on Windows, `python3` on macOS/Linux.
 
 `extract.py` starts the viewer server, waits for it, fetches `/data`, applies filters, kills server, and writes JSON. No browser. No extra steps.
 
-### Fallback for CSV (no server needed)
-
-If the server fails to start (port conflict, permissions), convert CSV directly:
-
-```
-# cd to skill dir, then:
-python -m scripts -i data.csv -o records.json
-```
+If the server fails to start, retry with `--port 0` and inspect `extract.py` stderr. Do not switch to a different parser or write custom CSV/xlsx code.
 
 ---
 
@@ -130,13 +125,13 @@ Note: rows from different sheets will have different column sets (they're just m
 
 When Chrome DevTools MCP is available and the user wants to apply filters visually:
 
-1. Start viewer in background — Windows: `Start-Job { python scripts/csvseljson.py view FILE --port 8765 --no-open }`
+1. Start viewer in background — Windows: `Start-Job { python -m scripts view FILE --port 8765 --no-open }`
 2. `navigate_page(url="http://127.0.0.1:8765")`
 3. Apply filter: `fill(selector="#formula", value="AGE > 50 and SEX = 'F'")` + `press_key("Control+Enter")`
 4. Switch sheet: `evaluate_script("document.querySelectorAll('.tab')[1].click()")`
 5. Fetch result: `curl -s http://127.0.0.1:8765/data` or `urllib.request.urlopen(...)`
 
-No Chrome DevTools MCP? Start `csvseljson.py view FILE --no-open` yourself and pass the printed URL to the user.
+No Chrome DevTools MCP? Start `python -m scripts view FILE --no-open` yourself and pass the printed URL to the user.
 
 ---
 
@@ -192,9 +187,10 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 > For narrower 3-4 column tables or ambiguous preamble layouts, prefer the explicit `--raw-top` → `--header-row` workflow instead of relying on auto-detect.
 > Metadata and preamble rows above it are skipped silently.
 >
-> For `.xlsm`/`.xlsx` files with unknown structure, use this workflow:
+> For `.xlsm`/`.xlsx` files with unknown structure, use this exact workflow in this exact order: `--sheet _dummy_` → `--raw-top` → `--header-row`.
+> Do not skip or reorder these steps, and do not invent substitute flags like `--probe` or `--sheet-info`.
 >
-> **Step 0 — Discover sheets (only needed when user hasn't specified a sheet):**
+> **Step 0 — Discover sheets:** For unknown-structure `.xlsm` discovery, do this even if the prompt mentions a likely sheet name such as `Status`. The point is to verify the workbook structure before trusting the name.
 > Run with a nonexistent sheet name to see the available list (cd to skill dir first):
 > ```
 > python -m scripts file.xlsm --sheet _dummy_ 2>&1
@@ -203,8 +199,8 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 > Pick the sheet whose name best matches what the user is looking for. Skip sheets starting with `_` (those are metadata/helper sheets). Prefer descriptive names like "Status", "Data", "Report" over generic ones.
 >
 > **Step 1 — Probe:** `--sheet <chosen_sheet> --raw-top 5` to see the first rows as raw arrays. The sheet name discovered in Step 0 must be included here — omitting `--sheet` probes the first sheet, which is often a cover or instructions page.
-> **Step 2 — Identify:** Read the probe output (`_row` + `_cells`). Find the row where `_cells` contains short label-like strings across many columns — that's the header row.
-> **Step 3 — Extract:** `--sheet <chosen_sheet> --header-row N` to extract using the identified header row.
+> **Step 2 — Identify:** Read the probe output (`_row` + `_cells`). Find the row where `_cells` contains short label-like strings across many columns — that's the header row. Do not guess the header row from error output or workbook noise.
+> **Step 3 — Extract:** `--sheet <chosen_sheet> --header-row N` to extract using the identified header row. `N` must come from the `_row` value you just probed.
 >
 > **Preferred second pass when filtering Mark Lin from the Status sheet:**
 > ```
@@ -214,6 +210,10 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 >   --out result.json
 > ```
 > Use `row.get(...)` for the special-character filter column and `_col` indices for `--cols` so the second pass stays one-shot and robust.
+>
+> If the user asks only for Output Identifier and Title, use `--cols 1 2`. Do not add Output Name, QC Program Name, or QC Programmer columns unless the user explicitly asked for them.
+>
+> **Unknown-structure guardrail:** Do not invent flags like `--probe` or `--sheet-info`. They do not exist in `extract.py`. If discovery is needed, the only supported discovery path is `--sheet _dummy_` first and `--raw-top` second.
 
 ---
 
@@ -229,7 +229,7 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 | Port in use | Use `--port 0` |
 | `python: command not found` (Windows) | Fall back to `py` or a full interpreter path |
 | `--view` with no `--out` | Add `--out result.json` |
-| extract.py timeout on `.csv` | Use fallback: `cd` to skill dir, then `python -m scripts -i data.csv -o out.json` |
+| extract.py timeout on `.csv` | Retry with `--port 0` and inspect stderr; do not switch tools |
 | `not allowed with argument --raw-top` | Remove `--raw-top`; re-run with `--header-row N` only |
 
 Full table → `reference/error-playbook.md`

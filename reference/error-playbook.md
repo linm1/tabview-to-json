@@ -2,6 +2,8 @@
 
 Symptom → cause → fix. One lookup table for every known failure.
 
+Fallback rule: if `extract.py` fails, adjust the extractor inputs or the local server settings. Do not switch to custom parsing code.
+
 ---
 
 ## extract.py Errors
@@ -22,7 +24,9 @@ Symptom → cause → fix. One lookup table for every known failure.
 
 ---
 
-## csvseljson.py / Server Errors
+## Viewer Server Errors
+
+These are local viewer issues surfaced through `extract.py --view` or `python -m scripts view ...`.
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -33,7 +37,7 @@ Symptom → cause → fix. One lookup table for every known failure.
 | Server starts but `/data` returns `{"sheets":null,"data":{"":[]}}` | CSV file is empty or header-only | Check source file: `head data.csv` |
 | `OSError: [Errno 98] Address already in use` | Port collision | Use `--port 0` or choose different port |
 | Viewer loads but table blank | JSON parse failure | Check browser console for JS error; verify `/data` returns valid JSON |
-| `UnicodeDecodeError` on CSV | Wrong encoding | Add `--encoding latin-1` or `--encoding cp1252` |
+| `UnicodeDecodeError` on CSV | Wrong encoding | Re-export the CSV as UTF-8 (for example from Excel) and retry |
 
 ---
 
@@ -66,10 +70,10 @@ Symptom → cause → fix. One lookup table for every known failure.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Numeric column sorts as string | Values are strings by default | Cast in filter: `int(AGE or 0)`; or use `--infer` flag on convert |
+| Numeric column sorts as string | Values are strings by default | Cast in filter: `int(AGE or 0)` |
 | Missing values not showing as `.` | Only browser viewer shows `.` indicator | In JSON output, missing = `""` (empty string) |
 | Column count wrong | xlsx has merged header cells | Merged cells not supported; unmerge in Excel first |
-| Column names duplicated | xlsx sheet has duplicate headers | Viewer appends `_2`, `_3` suffix — use exact modified name in filter |
+| Column names duplicated | xlsx sheet has duplicate headers | Later duplicates are suffixed as ` [2]`, ` [3]` — use the exact modified name in filters, or prefer `_col` indices |
 | Encoded characters garbled | Encoding mismatch on CSV | Try `--encoding utf-8-sig` (BOM), `latin-1`, or `cp1252` |
 | Shared string lookup blank | Corrupt xlsx sharedStrings.xml | Re-export xlsx from source application |
 
@@ -79,12 +83,12 @@ Symptom → cause → fix. One lookup table for every known failure.
 
 1. Can Python find the script?
    ```bash
-   python csvseljson.py --help
+   python -m scripts view --help
    ```
 
 2. Can the server start and serve `/data`?
    ```bash
-   python csvseljson.py view data.xlsx --port 8765 --no-open &
+   python -m scripts view data.xlsx --port 8765 --no-open &
    sleep 2 && curl -s http://127.0.0.1:8765/data | python -m json.tool | head -20
    kill %1
    ```

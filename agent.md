@@ -5,9 +5,9 @@
 ## What This Package Does
 
 Reads any `.csv` or `.xlsx` file, plus `.xlsm` on Windows with Excel installed, optionally filters rows, and outputs a JSON array.
-Two modes:
-1. **Headless** (recommended) — `extract.py` wraps the server automatically. No browser needed.
-2. **Browser** — start viewer manually, interact in browser, export via UI or DevTools.
+Primary flow:
+1. **Headless** (default) — `extract.py` handles the full discover -> extract -> filter -> output workflow. No browser needed.
+2. **Browser** (optional) — use `extract.py --view` or `python -m scripts view ...` for manual inspection only.
 
 Both modes require only Python 3.8+. `.xlsm` additionally requires Windows PowerShell and Excel COM. Zero pip installs.
 Header auto-detection works best on wider or visually dense header rows. For narrower 3-4 column tables with preamble rows, use the explicit `--raw-top` → `--header-row` workflow below.
@@ -18,7 +18,7 @@ Header auto-detection works best on wider or visually dense header rows. For nar
 
 | File | Purpose |
 |---|---|
-| `scripts/csvseljson.py` | Core script — viewer server + CSV→JSON converter |
+| `scripts/csvseljson.py` | Internal infrastructure — serves the local viewer and `/data` endpoint for `extract.py` |
 | `scripts/extract.py` | Headless CLI — start server, fetch data, filter, write JSON |
 | `agent.md` | This file — agent instructions |
 | `SKILL.md` | Claude Code skill descriptor |
@@ -32,7 +32,7 @@ Header auto-detection works best on wider or visually dense header rows. For nar
 
 ### Headless extraction (no browser)
 
-Prefer headless extraction for agent workflows. Only open the browser viewer when the user explicitly asks to inspect the table visually.
+Always use `extract.py` for agent workflows. Only open the browser viewer when the user explicitly asks to inspect the table visually.
 On Windows in this workspace, substitute `python` for `python3` in the shell examples below.
 
 ```bash
@@ -56,15 +56,15 @@ python scripts/extract.py study.xlsx \
 # Extract + open viewer (blocks until Ctrl+C)
 python scripts/extract.py data.xlsx --out result.json --view
 
-# Open an already-extracted JSON file
-python scripts/csvseljson.py view result.json
+# Open an already-extracted JSON file manually
+python -m scripts view result.json
 ```
 
 ### Browser-based (with Chrome DevTools MCP)
 
 ```bash
 # 1. Start server (background)
-python scripts/csvseljson.py view data.xlsx --port 8765 --no-open &
+python -m scripts view data.xlsx --port 8765 --no-open &
 
 # 2. Interact via DevTools or browser, then fetch result
 curl -s http://127.0.0.1:8765/data | python -c "
@@ -86,7 +86,7 @@ User wants tabular data as JSON
 │
 ├─ Has filter condition?
 │   ├─ Simple or SAS-like: use extract.py --where
-│   └─ Visual/manual filtering requested: start browser viewer,
+│   └─ Visual/manual filtering requested: use extract.py --view or start the browser viewer,
 │      fill filter input, then fetch /data
 │
 ├─ File type?
@@ -98,6 +98,8 @@ User wants tabular data as JSON
 └─ Output needed?
     ├─ File: --out path.json
     └─ Pipe to next step: stdout (omit --out)
+
+For automated agent workflows, stop at `extract.py`. Treat `csvseljson.py` as infrastructure, not the primary entrypoint.
 ```
 
 ---
@@ -202,6 +204,9 @@ records = [{**r, "AGE": int(r["AGE"] or 0)} for r in records]
 
 Use this workflow for `.xlsm` or `.xlsx` files with unknown structure, or when the user describes columns in natural language (e.g., "qc programmer", "output id").
 
+For unknown-structure work, the sequence is fixed: `--sheet _dummy_` first, then `--raw-top`, then `--header-row`.
+Do not skip or reorder these steps, and Do not invent flags like `--probe` or `--sheet-info`.
+
 ### When to skip this workflow
 
 | Situation | Action |
@@ -219,6 +224,8 @@ Use this workflow for `.xlsm` or `.xlsx` files with unknown structure, or when t
 Only the final `--out` file goes where the user asks. The probe writes to **stdout** — no temp file, no cleanup needed. Capture it in memory.
 
 #### Step 0 — Discover sheets
+
+Do this even if the prompt mentions a likely sheet name such as `Status`. In unknown-structure `.xlsm` tasks, the sheet name is still unverified until you force the available-sheet list and confirm it.
 
 ```
 python scripts/extract.py file.xlsm --sheet _dummy_ 2>&1
@@ -269,6 +276,7 @@ _row=6  col0:"Output Type"              col1:"Output Identifier"   col2:"Title"
 #### Step 2 — Identify header row and column indices
 
 **Read:** Row 6 has dense short label strings across many columns — that's the header. Rows 1–3 are metadata (key–value pairs). Row 5 is a group label row (sparse). `header_row = 6`.
+The header row value must come from the probe output's `_row` field. Do not guess it from workbook noise or unrelated error output.
 
 Map user's requested columns to `_col` indices from row 6:
 - "Output Identifier" → col **1**
@@ -308,6 +316,8 @@ python scripts/extract.py file.xlsm \
 # stderr: [extract] Filter: 24 → 17 rows
 ```
 
+If the user asks only for Output Identifier and Title, use `--cols 1 2`. Do not add Output Name, QC Program Name, or QC Programmer columns unless the user explicitly asked for them.
+
 Expected output shape (17 rows):
 ```json
 [
@@ -344,6 +354,8 @@ No probe needed. Auto-detect handles standard row-1 headers. Use `int(AGE or 0)`
 
 ### Rules for the probe workflow
 
+- **Use the exact discovery chain:** `--sheet _dummy_` → `--raw-top` → `--header-row`. No substitutes.
+- **Do not invent flags like `--probe` or `--sheet-info`.** They are not supported by `extract.py`.
 - **`_row`** is the 1-based sheet row number — pass it directly to `--header-row`. Do not count array positions.
 - **`_col`** gives 0-based column indices parallel to `_cells` — pass them to `--cols`. Never re-type column names with special characters or newlines.
 - **Never combine `--raw-top` and `--header-row`** in one command. Probe pass first, extract pass second.

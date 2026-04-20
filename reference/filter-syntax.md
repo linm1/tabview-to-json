@@ -133,7 +133,7 @@ int(AGE or 0) if AGE else None
 
 ### Column names with spaces or special chars
 
-If column name contains spaces (e.g., `"Subject ID"`), it cannot be used directly as a Python identifier. Access via the row dict instead — this requires the `--where` expression to use a workaround. Recommendation: rename such columns at load time using csvseljson `--rename` flag before viewing.
+If column name contains spaces (e.g., `"Subject ID"`), it cannot be used directly as a Python identifier. Access it via the row dict instead, for example `row.get('Subject ID', '')`. When selecting columns from probed xlsx/xlsm files, prefer `_col` indices from the `--raw-top` output rather than retyping problematic header names.
 
 ---
 
