@@ -179,7 +179,7 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 |---|---|---|
 | `.csv` | Full | Auto-detects delimiter |
 | `.xlsx` | Full | All sheets; `--sheet` for one |
-| `.xlsm` | Windows-only | Auto-converted via PowerShell/Excel COM; requires Excel installed on Windows |
+| `.xlsm` | Full | Parsed directly as zip/XML (macros ignored); no Excel required |
 | `.xls` | None | Open in Excel and Save As `.xlsx` first |
 
 > **Header auto-detection:** Headers at non-row-1 positions are detected automatically when the header row is wide enough or otherwise visually dense.

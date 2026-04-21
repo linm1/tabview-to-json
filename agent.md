@@ -4,12 +4,12 @@
 
 ## What This Package Does
 
-Reads any `.csv` or `.xlsx` file, plus `.xlsm` on Windows with Excel installed, optionally filters rows, and outputs a JSON array.
+Reads any `.csv`, `.xlsx`, or `.xlsm` file, optionally filters rows, and outputs a JSON array.
 Primary flow:
 1. **Headless** (default) — `extract.py` handles the full discover -> extract -> filter -> output workflow. No browser needed.
 2. **Browser** (optional) — use `extract.py --view` or `python -m scripts view ...` for manual inspection only.
 
-Both modes require only Python 3.8+. `.xlsm` additionally requires Windows PowerShell and Excel COM. Zero pip installs.
+Both modes require only Python 3.8+. Zero pip installs. No Excel required — `.xlsm` is parsed directly as zip/XML (macros are ignored).
 Header auto-detection works best on wider or visually dense header rows. For narrower 3-4 column tables with preamble rows, use the explicit `--raw-top` → `--header-row` workflow below.
 
 ---
@@ -92,7 +92,7 @@ User wants tabular data as JSON
 ├─ File type?
 │   ├─ .csv  → extract.py directly
 │   ├─ .xlsx → extract.py (headless) or viewer (visual)
-│   ├─ .xlsm → extract.py on Windows with Excel installed
+│   ├─ .xlsm → extract.py (parsed directly; no Excel needed)
 │   └─ .xls  → STOP: not supported. Ask user to save as .xlsx
 │
 └─ Output needed?

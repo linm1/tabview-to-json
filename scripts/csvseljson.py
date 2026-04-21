@@ -23,9 +23,7 @@ import json
 import os
 import re
 import socket
-import subprocess
 import sys
-import tempfile
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -60,11 +58,6 @@ def _is_numeric(s: str) -> bool:
         return True
     except ValueError:
         return False
-
-
-def _ps_escape(path: str) -> str:
-    """Escape single quotes in a path for PowerShell string interpolation."""
-    return path.replace("'", "''")
 
 
 def _dedupe_headers(headers: Sequence[str]) -> List[str]:
@@ -341,27 +334,7 @@ def view_json_array(
     ext = os.path.splitext(input_path)[1].lower()
 
     if ext in ('.xlsm', '.xlsx'):
-        if ext == '.xlsm':
-            tmp = tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False)
-            tmp_path = tmp.name
-            tmp.close()
-            abs_input = os.path.abspath(input_path)
-            abs_tmp = os.path.abspath(tmp_path)
-            ps = (
-                "$xl = New-Object -ComObject Excel.Application;"
-                "$xl.Visible = $false; $xl.DisplayAlerts = $false;"
-                f"$wb = $xl.Workbooks.Open('{_ps_escape(abs_input)}');"
-                f"$wb.SaveAs('{_ps_escape(abs_tmp)}', 51);"
-                "$wb.Close(); $xl.Quit()"
-            )
-            try:
-                subprocess.run(["powershell", "-Command", ps], check=True)
-                sheets_dict = parse_xlsx(abs_tmp, sheet=sheet, raw_top=raw_top, header_row=header_row)
-            finally:
-                if os.path.exists(abs_tmp):
-                    os.unlink(abs_tmp)
-        else:
-            sheets_dict = parse_xlsx(input_path, sheet=sheet, raw_top=raw_top, header_row=header_row)
+        sheets_dict = parse_xlsx(input_path, sheet=sheet, raw_top=raw_top, header_row=header_row)
         sheet_names = [name for name in sheets_dict.keys() if name != '__raw__']
         payload = _dumps({
             "sheets": sheet_names,

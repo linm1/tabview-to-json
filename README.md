@@ -4,7 +4,7 @@
 
 The intended agent path is headless:
 
-- `scripts/extract.py` is the primary entrypoint for CSV, `.xlsx`, and Windows `.xlsm` extraction.
+- `scripts/extract.py` is the primary entrypoint for CSV, `.xlsx`, and `.xlsm` extraction.
 - `python -m scripts view ...` is manual viewer infrastructure, not the default automation path.
 - Unknown-structure `.xlsm` work follows a fixed discovery chain: `--sheet _dummy_` -> `--raw-top` -> `--header-row`.
 
@@ -39,7 +39,7 @@ Generated campaign artifacts live outside the repo in the sibling workspace fold
 This repo is designed around the Windows setup used in this workspace.
 
 - Use `python` directly on Windows.
-- `.xlsm` support requires Excel plus Windows PowerShell / COM.
+- `.xlsm` parsed directly as zip/XML — no Excel or PowerShell required.
 - The extraction scripts target Python 3.8+.
 - The compliance controller currently uses newer type syntax and should be treated as Python 3.10+.
 
@@ -49,7 +49,7 @@ There is no project-local dependency bootstrap script. In this workspace, the sc
 
 - `.csv`
 - `.xlsx`
-- `.xlsm` on Windows with Excel installed
+- `.xlsm` (macros ignored; no Excel required)
 
 Not supported:
 
