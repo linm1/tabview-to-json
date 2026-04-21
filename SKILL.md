@@ -191,12 +191,12 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 > Do not skip or reorder these steps, and do not invent substitute flags like `--probe` or `--sheet-info`.
 >
 > **Step 0 — Discover sheets:** For unknown-structure `.xlsm` discovery, do this even if the prompt mentions a likely sheet name such as `Status`. The point is to verify the workbook structure before trusting the name.
-> Run with a nonexistent sheet name to see the available list (cd to skill dir first):
+> Run with a nonexistent sheet name to print the available list cleanly (cd to skill dir first):
 > ```
-> python -m scripts file.xlsm --sheet _dummy_ 2>&1
-> # Error output: Sheet '_dummy_' not found. Available: _Enable_Macros_, _ListVals, Status, Comments, ...
+> python -m scripts file.xlsm --sheet _dummy_
+> # Output: Available sheets: _Enable_Macros_, _ListVals, Status, Comments, ...
 > ```
-> Pick the sheet whose name best matches what the user is looking for. Skip sheets starting with `_` (those are metadata/helper sheets). Prefer descriptive names like "Status", "Data", "Report" over generic ones.
+> This discovery probe is expected to print sheet names and return successfully. Pick the sheet whose name best matches what the user is looking for. Skip sheets starting with `_` (those are metadata/helper sheets). Prefer descriptive names like "Status", "Data", "Report" over generic ones.
 >
 > **Step 1 — Probe:** `--sheet <chosen_sheet> --raw-top 5` to see the first rows as raw arrays. The sheet name discovered in Step 0 must be included here — omitting `--sheet` probes the first sheet, which is often a cover or instructions page.
 > **Step 2 — Identify:** Read the probe output (`_row` + `_cells`). Find the row where `_cells` contains short label-like strings across many columns — that's the header row. Do not guess the header row from error output or workbook noise.
@@ -222,7 +222,7 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 | Error | Fix |
 |---|---|
 | `extract.py not found` | `cd` to skill dir (directory containing this SKILL.md), then run `python -m scripts` |
-| `Sheet 'X' not found` | Check "Available:" list in error output |
+| `Sheet 'X' not found` | Check the `Available:` list in stderr, or use `--sheet _dummy_` to print the sheet list directly |
 | Exit code 3 | Fix `--where` expr; test in Python REPL first |
 | `0 rows` after filter | Relax condition; cast numeric: `int(AGE or 0)` |
 | `.xls` rejected | Save as `.xlsx` in Excel |

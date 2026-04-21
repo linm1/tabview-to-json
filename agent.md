@@ -225,18 +225,18 @@ Only the final `--out` file goes where the user asks. The probe writes to **stdo
 
 #### Step 0 — Discover sheets
 
-Do this even if the prompt mentions a likely sheet name such as `Status`. In unknown-structure `.xlsm` tasks, the sheet name is still unverified until you force the available-sheet list and confirm it.
+Do this even if the prompt mentions a likely sheet name such as `Status`. In unknown-structure `.xlsm` tasks, the sheet name is still unverified until you print the available-sheet list and confirm it.
 
 ```
-python scripts/extract.py file.xlsm --sheet _dummy_ 2>&1
+python scripts/extract.py file.xlsm --sheet _dummy_
 ```
 
-Stderr output:
+Output:
 ```
-ValueError: Sheet '_dummy_' not found. Available: _Enable_Macros_, _ListVals, _SharePoint, Status, Comments, Signature Page, _WorkDone, _hid
+Available sheets: _Enable_Macros_, _ListVals, _SharePoint, Status, Comments, Signature Page, _WorkDone, _hid
 ```
 
-**Read:** Skip sheets starting with `_` (internal tabs). `Status` matches "deliverable tracking" — pick it.
+**Read:** This command is expected to succeed and print the sheet list. Skip sheets starting with `_` (internal tabs). `Status` matches "deliverable tracking" — pick it.
 
 #### Step 1 — Raw probe (stdout — no temp file)
 

@@ -28,3 +28,6 @@ Thumbs.db
 # graphify artifacts
 graphify-out/
 .graphify*
+
+# temporary files
+temp/

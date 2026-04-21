@@ -57,26 +57,45 @@ SCRIPT_DIR = Path(__file__).parent
 CSVSELJSON = SCRIPT_DIR / "csvseljson.py"
 
 
+_MISSING_SHEET_RE = re.compile(
+    r"ValueError:\s+Sheet '(?P<sheet>[^']+)' not found\. Available:\s*(?P<available>.+)"
+)
+
+
 def _find_free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
 
 
-def _wait_for_server(port: int, timeout: float = 10.0) -> bool:
+def _wait_for_server(
+    port: int,
+    proc: subprocess.Popen[str] | None = None,
+    timeout: float = 10.0,
+) -> tuple[bool, bool]:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
+        if proc is not None and proc.poll() is not None:
+            return False, True
         try:
             urllib.request.urlopen(f"http://127.0.0.1:{port}/data", timeout=1)
-            return True
+            return True, False
         except Exception:
             time.sleep(0.2)
-    return False
+    return False, proc is not None and proc.poll() is not None
 
 
 def _fetch_data(port: int) -> dict:
     with urllib.request.urlopen(f"http://127.0.0.1:{port}/data", timeout=15) as r:
         return json.loads(r.read())
+
+
+def _parse_missing_sheet_error(stderr: str) -> tuple[str, str] | None:
+    for line in reversed(stderr.splitlines()):
+        match = _MISSING_SHEET_RE.search(line.strip())
+        if match:
+            return match.group("sheet"), match.group("available").strip()
+    return None
 
 
 def _translate_sas_where(expr: str) -> str:
@@ -254,8 +273,26 @@ def main() -> None:
     )
 
     try:
-        if not _wait_for_server(port, timeout=15):
+        started, worker_exited = _wait_for_server(port, proc=proc, timeout=15)
+        if not started:
             stderr = proc.stderr.read() if proc.stderr else ""
+            if worker_exited:
+                missing_sheet = _parse_missing_sheet_error(stderr)
+                if missing_sheet is not None:
+                    missing_name, available = missing_sheet
+                    if args.sheet == "_dummy_" and missing_name == "_dummy_":
+                        print(f"Available sheets: {available}")
+                        return
+                    print(f"[extract] Sheet '{missing_name}' not found.", file=sys.stderr)
+                    print(f"[extract] Available: {available}", file=sys.stderr)
+                    sys.exit(1)
+                print(
+                    "[extract] Extractor worker exited before the local data server became ready.",
+                    file=sys.stderr,
+                )
+                if stderr:
+                    print(stderr, file=sys.stderr)
+                sys.exit(proc.returncode if proc.returncode else 2)
             print(f"[extract] Server failed to start on port {port}", file=sys.stderr)
             if stderr:
                 print(stderr, file=sys.stderr)
