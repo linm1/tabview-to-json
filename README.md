@@ -89,7 +89,7 @@ For ambiguous `.xlsm` work, the project deliberately uses a strict discovery seq
 Example:
 
 ```powershell
-python -m scripts evals/files/file.xlsm --sheet _dummy_ 2>&1
+python -m scripts evals/files/file.xlsm --sheet _dummy_
 python -m scripts evals/files/file.xlsm --sheet Status --raw-top 5
 python -m scripts evals/files/file.xlsm --sheet Status --header-row 6 --where "'Mark Lin' in str(row.get('QC Programmer(s)', ''))" --cols 1 2 --out result.json
 ```

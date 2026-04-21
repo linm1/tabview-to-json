@@ -214,12 +214,12 @@ def _select_cols(rows: list[dict], cols: list[str]) -> list[dict]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(
-        description="Extract records from CSV/xlsx via csvseljson viewer → JSON",
+        description="Extract records from CSV/xlsx/xlsm via csvseljson viewer → JSON",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
-    ap.add_argument("file", help="Input .csv or .xlsx file")
-    ap.add_argument("--sheet", default=None, help="Sheet name or 0-based index (xlsx only)")
+    ap.add_argument("file", help="Input .csv, .xlsx, or .xlsm file")
+    ap.add_argument("--sheet", default=None, help="Sheet name or 0-based index (xlsx/xlsm only)")
     ap.add_argument("--where", default=None, metavar="EXPR",
                     help="Python boolean filter expression (column names as variables)")
     ap.add_argument("--cols", nargs="+", metavar="COL", help="Output only these columns")

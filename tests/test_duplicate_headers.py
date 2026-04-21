@@ -32,8 +32,6 @@ def test_dedupe_headers_preserves_first_occurrence_name():
 
 
 def test_extract_xlsm_known_header_keeps_first_duplicate_column(tmp_path):
-    if sys.platform != "win32":
-        pytest.skip("requires Windows Excel COM for .xlsm conversion")
     if not FILE_XLSM.exists():
         pytest.skip("xlsm fixture missing")
 
@@ -59,9 +57,6 @@ def test_extract_xlsm_known_header_keeps_first_duplicate_column(tmp_path):
     ]
 
     result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
-    if result.returncode != 0 and "Excel.Application" in result.stderr:
-        pytest.skip("Excel COM is unavailable in this environment")
-
     assert result.returncode == 0, result.stderr
 
     rows = json.loads(out_path.read_text(encoding="utf-8"))

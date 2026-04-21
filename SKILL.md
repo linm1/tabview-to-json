@@ -1,15 +1,15 @@
 ---
 name: tabview-to-json
 description: >
-  Extracts rows from CSV and xlsx files, plus xlsm files on Windows with Excel
-  installed, into a JSON array using scripts/extract.py as the agent-facing
-  CLI. Supports headless extraction, Python filter expressions, column
-  selection, multi-sheet xlsx, and an optional localhost browser viewer via
+  Extracts rows from CSV, xlsx, and xlsm files into a JSON array using
+  scripts/extract.py as the agent-facing CLI. Supports headless extraction,
+  Python filter expressions, column selection, multi-sheet workbook
+  extraction, and an optional localhost browser viewer via
   --view. Use this skill whenever a user
   wants to convert a spreadsheet or CSV to JSON, filter tabular data, extract
-  specific columns or sheets from xlsx files, render/view tabular data in a
+  specific columns or sheets from xlsx/xlsm files, render/view tabular data in a
   browser, or pipe tabular data into another tool. Trigger: /tabview-to-json
-  or when user mentions CSV, xlsx, spreadsheet, tabular data, "export to JSON",
+  or when user mentions CSV, xlsx, xlsm, spreadsheet, tabular data, "export to JSON",
   "render the table", "show me the data", or "open the viewer".
 ---
 
