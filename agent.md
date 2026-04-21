@@ -12,6 +12,8 @@ Primary flow:
 Both modes require only Python 3.8+. Zero pip installs. No Excel required — `.xlsm` is parsed directly as zip/XML (macros are ignored).
 Header auto-detection works best on wider or visually dense header rows. For narrower 3-4 column tables with preamble rows, use the explicit `--raw-top` → `--header-row` workflow below.
 
+> **Terminal guardrail:** Never run `python` without a script argument or `-c`. In VS Code/Copilot terminal sessions it opens an interactive REPL, and later shell commands can get interpreted as Python input.
+
 ---
 
 ## Files in This Package
@@ -196,6 +198,8 @@ records = [{**r, "AGE": int(r["AGE"] or 0)} for r in records]
 | Keeping server running after done | Always kill with `proc.terminate()` or `kill %1` |
 | Opening browser before server ready | Wait for `/data` to respond (extract.py handles this) |
 | Using `--view` without `--out` | Add `--out result.json` first |
+| Running bare `python` for quick inspection | Use `python -c "..."` or a script path instead. Never open an interactive REPL in automation. |
+| Stopping after `Server failed to start` | If the failed command pinned a fixed `--port`, retry once with `--port 0`. Otherwise record the real failure and note possible firewall or antivirus loopback blocking. |
 | **Column names with special characters or Unicode:** After `--raw-top` probe, do NOT re-type column names | Use the `_col` index from the probe output instead. Each raw row includes `_col: [0, 1, 2, ...]` parallel to `_cells`. Pass those integers directly to `--cols` (e.g. `--cols 0 3 7`). This avoids Unicode normalization drift, full/half-width confusion, and punctuation encoding errors. |
 
 ---
@@ -314,6 +318,15 @@ python scripts/extract.py file.xlsm \
   --cols 1 2 9 12 14 \
   --out result.json
 # stderr: [extract] Filter: 24 → 17 rows
+```
+
+**PowerShell 5.1 note:** If the model has already produced a `--where` string with backslash-escaped single quotes such as `row.get(\'QC Programmer(s)\', \'\')`, do not run it directly. Put the filter into a here-string first:
+
+```powershell
+$where = @'
+'Mark Lin' in str(row.get('QC Programmer(s)', ''))
+'@
+python -m scripts file.xlsm --sheet Status --header-row 6 --where $where --cols 1 2 9 12 14 --out result.json
 ```
 
 If the user asks only for Output Identifier and Title, use `--cols 1 2`. Do not add Output Name, QC Program Name, or QC Programmer columns unless the user explicitly asked for them.

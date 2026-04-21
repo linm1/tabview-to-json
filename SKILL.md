@@ -33,6 +33,8 @@ For agent workflows, always use the `extract.py` entrypoint, either as `python s
 
 In the VS Code terminal on this machine, use `python` directly on Windows. Do not spend extra tool calls probing `py` versus `python` unless `python` actually fails.
 
+> **Terminal guardrail:** Never run `python` without a script argument or `-c`. In VS Code/Copilot terminal sessions it opens an interactive REPL, and later shell commands can get interpreted as Python input.
+
 ```powershell
 # Windows — preferred in this workspace
 python scripts\extract.py data.csv --out result.json
@@ -87,7 +89,7 @@ Use `python` on Windows, `python3` on macOS/Linux.
 
 `extract.py` starts the viewer server, waits for it, fetches `/data`, applies filters, kills server, and writes JSON. No browser. No extra steps.
 
-If the server fails to start, retry with `--port 0` and inspect `extract.py` stderr. Do not switch to a different parser or write custom CSV/xlsx code.
+If `extract.py` exits with `Server failed to start`, retry once with `--port 0` and inspect `extract.py` stderr. If it fails again, tell the user to check firewall or antivirus software that may be blocking loopback connections. Do not switch to a different parser or write custom CSV/xlsx code.
 
 ---
 
@@ -167,6 +169,15 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 | `--raw-top PCT` | Return first PCT% of rows as raw arrays. Each row: `{"_row": N, "_col": [0,1,...], "_cells": [...]}`. Use `_col` indices with `--cols` to avoid re-typing column names. |
 | `--header-row N` | Use row N (1-based) as header, bypassing auto-detection. Use after `--raw-top` probe. |
 
+> **PowerShell 5.1 and `--where`:** If the filter contains backslash-escaped single quotes such as `row.get(\'QC Programmer(s)\', \'\')`, `extract.py` receives an invalid Python expression and exits with a syntax error. Use a here-string instead:
+>
+> ```powershell
+> $where = @'
+> 'Mark Lin' in str(row.get('QC Programmer(s)', ''))
+> '@
+> python -m scripts file.xlsm --sheet Status --header-row 6 --where $where --cols 1 2 --out result.json
+> ```
+
 > **Non-ASCII or special-char headers:** use `_col` index from the probe in `--cols` (e.g. `--cols 0 3 7`). Avoids Unicode/encoding drift when retyping column names.
 >
 > **Duplicate headers:** the first occurrence keeps its original name; later duplicates are suffixed as ` [2]`, ` [3]`, and so on during extraction. Index-based `--cols` is still the safest choice when the header row repeats labels like `QC Program Name`.
@@ -223,7 +234,8 @@ Cast numeric when needed: `int(r["AGE"] or 0)`.
 |---|---|
 | `extract.py not found` | `cd` to skill dir (directory containing this SKILL.md), then run `python -m scripts` |
 | `Sheet 'X' not found` | Check the `Available:` list in stderr, or use `--sheet _dummy_` to print the sheet list directly |
-| Exit code 3 | Fix `--where` expr; test in Python REPL first |
+| Exit code 3 | Fix `--where` expr; test it with `python -c` instead of opening an interactive REPL |
+| `Server failed to start on port X` | If the failed command pinned a fixed `--port`, retry once with `--port 0`. If the command already omitted `--port` or used `--port 0`, inspect stderr and check firewall or antivirus software blocking localhost loopback. |
 | `0 rows` after filter | Relax condition; cast numeric: `int(AGE or 0)` |
 | `.xls` rejected | Save as `.xlsx` in Excel |
 | Port in use | Use `--port 0` |
