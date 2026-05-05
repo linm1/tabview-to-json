@@ -31,3 +31,8 @@ graphify-out/
 
 # temporary files
 temp/
+
+# Claude's & GitHub internal files
+.claude/
+.github/
+.vscode/
