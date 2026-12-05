@@ -55,6 +55,9 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).parent
 CSVSELJSON = SCRIPT_DIR / "csvseljson.py"
+SUPPORTED_EXTS = {".csv", ".xlsx", ".xlsm", ".json"}
+# A sheet name that cannot exist; asking for it makes the worker report every sheet name.
+LIST_SHEETS_SENTINEL = "_dummy_"
 
 
 _MISSING_SHEET_RE = re.compile(
@@ -105,6 +108,9 @@ def _translate_sas_where(expr: str) -> str:
     # Strip leading WHERE keyword
     result = re.sub(r"^\s*WHERE\s+", "", result, flags=re.IGNORECASE)
 
+    # PowerShell 5.1 passes \' through literally; Python never needs it here.
+    result = result.replace("\\'", "'")
+
     # NOT IN before IN (order matters)
     result = re.sub(r"\bNOT\s+IN\b", "not in", result, flags=re.IGNORECASE)
 
@@ -151,6 +157,10 @@ def _translate_sas_where(expr: str) -> str:
 
 def _apply_where(rows: list[dict], expr: str) -> list[dict]:
     """Filter rows using a Python boolean expression. Column values injected as locals."""
+    if re.search(r"\bBETWEEN\b", expr, flags=re.IGNORECASE):
+        print("[extract] --where: BETWEEN is not supported. "
+              "Use a Python range instead, e.g. 18 <= float(AGE or 0) <= 65", file=sys.stderr)
+        sys.exit(3)
     translated = _translate_sas_where(expr)
     if translated != expr:
         print(f"[extract] SAS→Python: {translated}", file=sys.stderr)
@@ -179,6 +189,9 @@ def _apply_where(rows: list[dict], expr: str) -> list[dict]:
                 out.append(row)
         except Exception as e:
             print(f"[extract] filter error on row {row}: {e}", file=sys.stderr)
+            if isinstance(e, NameError):
+                print("[extract] Column names that are not Python identifiers must be read "
+                      "with row.get('Column Name', ''). Columns: " + ", ".join(row), file=sys.stderr)
             sys.exit(3)
     return out
 
@@ -204,7 +217,10 @@ def _select_cols(rows: list[dict], cols: list[str]) -> list[dict]:
     known = set(rows[0].keys())
     unknown = [c for c in resolved if c not in known]
     if unknown:
-        print(f"[extract] --cols: unknown column(s) (will be empty): {unknown}", file=sys.stderr)
+        listing = ", ".join(f"{i}={k!r}" for i, k in enumerate(keys))
+        print(f"[extract] --cols: unknown column(s): {unknown}", file=sys.stderr)
+        print(f"[extract] Pass a name or 0-based index from: {listing}", file=sys.stderr)
+        sys.exit(1)
     return [{c: r.get(c, "") for c in resolved} for r in rows]
 
 
@@ -212,7 +228,12 @@ def _select_cols(rows: list[dict], cols: list[str]) -> list[dict]:
 # Main
 # ---------------------------------------------------------------------------
 
-def main() -> None:
+class _PortUnavailable(Exception):
+    def __init__(self, port: int):
+        self.port = port
+
+
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         description="Extract records from CSV/xlsx/xlsm via csvseljson viewer → JSON",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -220,6 +241,8 @@ def main() -> None:
     )
     ap.add_argument("file", help="Input .csv, .xlsx, or .xlsm file")
     ap.add_argument("--sheet", default=None, help="Sheet name or 0-based index (xlsx/xlsm only)")
+    ap.add_argument("--list-sheets", action="store_true",
+                    help="Print the workbook's sheet names and exit (xlsx/xlsm)")
     ap.add_argument("--where", default=None, metavar="EXPR",
                     help="Python boolean filter expression (column names as variables)")
     ap.add_argument("--cols", nargs="+", metavar="COL", help="Output only these columns")
@@ -235,7 +258,11 @@ def main() -> None:
                            help="Use row N (1-based) as header, bypassing auto-detection.")
     ap.add_argument("--view", action="store_true",
                     help="After extraction, open result.json in the localhost viewer (requires --out)")
-    args = ap.parse_args()
+    return ap
+
+
+def main() -> None:
+    args = build_parser().parse_args()
 
     if args.view and not args.out:
         print("[extract] --view requires --out <file>", file=sys.stderr)
@@ -247,13 +274,35 @@ def main() -> None:
         print(f"[extract] File not found: {input_path}", file=sys.stderr)
         sys.exit(1)
 
+    if input_path.suffix.lower() not in SUPPORTED_EXTS:
+        print(f"[extract] Unsupported file type '{input_path.suffix}'. Supported: "
+              f"{', '.join(sorted(SUPPORTED_EXTS))}. Save .xls files as .xlsx first.", file=sys.stderr)
+        sys.exit(1)
+
+    if args.list_sheets:
+        if input_path.suffix.lower() not in (".xlsx", ".xlsm"):
+            print("[extract] --list-sheets applies to .xlsx/.xlsm only; this file has no sheets.", file=sys.stderr)
+            sys.exit(1)
+        args.sheet = LIST_SHEETS_SENTINEL
+
     if not CSVSELJSON.exists():
         print(f"[extract] csvseljson.py not found at {CSVSELJSON}", file=sys.stderr)
         print("[extract] Place csvseljson.py next to extract.py", file=sys.stderr)
         sys.exit(1)
 
-    # Pick port
-    port = args.port if args.port else _find_free_port()
+    try:
+        _run(args, input_path, args.port or _find_free_port())
+    except _PortUnavailable as e:
+        print(f"[extract] Port {e.port} is in use; retrying once on a free port.", file=sys.stderr)
+        try:
+            _run(args, input_path, _find_free_port())
+        except _PortUnavailable as e2:
+            print(f"[extract] Server failed to start: port {e2.port} is in use.", file=sys.stderr)
+            sys.exit(2)
+
+
+
+def _run(args: argparse.Namespace, input_path: Path, port: int) -> None:
 
     # Build command
     cmd = [sys.executable, str(CSVSELJSON), "view", str(input_path),
@@ -280,12 +329,14 @@ def main() -> None:
                 missing_sheet = _parse_missing_sheet_error(stderr)
                 if missing_sheet is not None:
                     missing_name, available = missing_sheet
-                    if args.sheet == "_dummy_" and missing_name == "_dummy_":
+                    if args.sheet == LIST_SHEETS_SENTINEL and missing_name == LIST_SHEETS_SENTINEL:
                         print(f"Available sheets: {available}")
                         return
                     print(f"[extract] Sheet '{missing_name}' not found.", file=sys.stderr)
                     print(f"[extract] Available: {available}", file=sys.stderr)
                     sys.exit(1)
+                if "Address already in use" in stderr or "WinError 10048" in stderr:
+                    raise _PortUnavailable(port)
                 print(
                     "[extract] Extractor worker exited before the local data server became ready.",
                     file=sys.stderr,
@@ -353,6 +404,10 @@ def main() -> None:
             sheet_name = sheets[0]
             target_rows = data[sheet_name]
             sheet_label = sheet_name
+
+        if not target_rows and input_path.suffix.lower() in (".xlsx", ".xlsm") and args.header_row is None:
+            print("[extract] No header row detected, so 0 rows. Probe with --raw-top 5, "
+                  "then re-run with --header-row N using the probe's _row value.", file=sys.stderr)
 
         # Apply limit (before filter for discovery, semantically "first N rows")
         if args.limit is not None:
