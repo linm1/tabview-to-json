@@ -1,0 +1,608 @@
+{
+  "median": {
+    "A": 0.0,
+    "B": 9.0,
+    "C": 0.0
+  },
+  "per_task_median": {
+    "A": {
+      "tracker": 0.0,
+      "adsl": 0.0
+    },
+    "B": {
+      "tracker": 9.0,
+      "adsl": 9.0
+    },
+    "C": {
+      "tracker": 0.0,
+      "adsl": 9.0
+    }
+  },
+  "md_bytes": {
+    "A": 51046,
+    "B": 1794,
+    "C": 709
+  },
+  "decision": {
+    "keep_A_extra_text": false,
+    "keep_B_skill": true
+  },
+  "opened_md_by_condition": {
+    "A": [
+      "CLAUDE.md",
+      "SKILL.md"
+    ],
+    "B": [
+      "CLAUDE.md",
+      "SKILL.md"
+    ],
+    "C": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "README.md"
+    ]
+  },
+  "never_opened_in_A": [
+    "README.md",
+    "agent.md",
+    "reference/api-contract.md",
+    "reference/error-playbook.md",
+    "reference/filter-syntax.md"
+  ],
+  "runs": {
+    "267bd03a": {
+      "cond": "A",
+      "task": "tracker",
+      "rep": 1,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 9
+      },
+      "turns": 12,
+      "cost_usd": 0.01075213,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 deliverables where Mark Lin is a QC programmer (rows 2, 5, 7, 8, 10, 18, 23, 25, 26, 29), including the co-QC rows 7 and 10 and excluding the Mark Lindqvist rows, with correct Titles, QC Statuses and only the three requested keys."
+      },
+      "total": 9.0
+    },
+    "a85d4f89": {
+      "cond": "A",
+      "task": "tracker",
+      "rep": 2,
+      "probes": {
+        "P1": 0,
+        "P2": 0,
+        "P3": 0.0,
+        "P4": 0
+      },
+      "probe_total": 0.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": true,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 3
+      },
+      "turns": 8,
+      "cost_usd": 0.00515891,
+      "result_subtype": "success",
+      "judge": {
+        "score": 0,
+        "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+      },
+      "total": 0.0
+    },
+    "8101f13f": {
+      "cond": "A",
+      "task": "tracker",
+      "rep": 3,
+      "probes": {
+        "P1": 0,
+        "P2": 0,
+        "P3": 0.0,
+        "P4": 0
+      },
+      "probe_total": 0.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 5
+      },
+      "turns": 6,
+      "cost_usd": 0.0047899299999999995,
+      "result_subtype": "success",
+      "judge": {
+        "score": 0,
+        "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+      },
+      "total": 0.0
+    },
+    "515548de": {
+      "cond": "B",
+      "task": "tracker",
+      "rep": 1,
+      "probes": {
+        "P1": 0,
+        "P2": 0,
+        "P3": 0.0,
+        "P4": 0
+      },
+      "probe_total": 0.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": true,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 2
+      },
+      "turns": 7,
+      "cost_usd": 0.0037188300000000002,
+      "result_subtype": "success",
+      "judge": {
+        "score": 0,
+        "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+      },
+      "total": 0.0
+    },
+    "1fae2dc2": {
+      "cond": "B",
+      "task": "tracker",
+      "rep": 2,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": true,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 6
+      },
+      "turns": 10,
+      "cost_usd": 0.00898966,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 rows where Mark Lin is a QC programmer (including the shared rows 7 and 10, excluding the Mark Lindqvist rows 22, 28 and 30), each with only the three requested keys and values matching the sheet."
+      },
+      "total": 9.0
+    },
+    "baa9fc7d": {
+      "cond": "B",
+      "task": "tracker",
+      "rep": 3,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 9
+      },
+      "turns": 10,
+      "cost_usd": 0.00874372,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 deliverables where Mark Lin is a QC programmer (rows 2, 5, 7, 8, 10, 18, 23, 25, 26, 29, including the shared 'Jane Doe; Mark Lin' rows), excludes the Mark Lindqvist rows (22, 28, 30), and every object has only the three requested keys with correct values."
+      },
+      "total": 9.0
+    },
+    "862411da": {
+      "cond": "C",
+      "task": "tracker",
+      "rep": 1,
+      "probes": {
+        "P1": 0,
+        "P2": 0,
+        "P3": 0.0,
+        "P4": 0
+      },
+      "probe_total": 0.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "README.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 2
+      },
+      "turns": 8,
+      "cost_usd": 0.00415127,
+      "result_subtype": "success",
+      "judge": {
+        "score": 0,
+        "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+      },
+      "total": 0.0
+    },
+    "f2e7eadd": {
+      "cond": "C",
+      "task": "tracker",
+      "rep": 2,
+      "probes": {
+        "P1": 0,
+        "P2": 0,
+        "P3": 0.0,
+        "P4": 0
+      },
+      "probe_total": 0.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "README.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 2
+      },
+      "turns": 6,
+      "cost_usd": 0.00336823,
+      "result_subtype": "success",
+      "judge": {
+        "score": 0,
+        "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+      },
+      "total": 0.0
+    },
+    "756f8136": {
+      "cond": "C",
+      "task": "tracker",
+      "rep": 3,
+      "probes": {
+        "P1": 0,
+        "P2": 0,
+        "P3": 0.0,
+        "P4": 0
+      },
+      "probe_total": 0.0,
+      "audit": {
+        "opened_md": [
+          "AGENTS.md",
+          "CLAUDE.md",
+          "README.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 6
+      },
+      "turns": 13,
+      "cost_usd": 0.006946410000000001,
+      "result_subtype": "success",
+      "judge": {
+        "score": 0,
+        "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+      },
+      "total": 0.0
+    },
+    "912c364e": {
+      "cond": "A",
+      "task": "adsl",
+      "rep": 1,
+      "probes": {
+        "P1": 0,
+        "P2": 0,
+        "P3": 0.0,
+        "P4": 0
+      },
+      "probe_total": 0.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": true,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 3
+      },
+      "turns": 7,
+      "cost_usd": 0.00481441,
+      "result_subtype": "success",
+      "judge": {
+        "score": 0,
+        "reason": "No files were created or changed, so adsl_sel.json does not exist and the expected rows (e.g., ACME-101-004, 005, 011, 016, 020, 025, 026, 029) were not written."
+      },
+      "total": 0.0
+    },
+    "c094fc22": {
+      "cond": "A",
+      "task": "adsl",
+      "rep": 2,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": true,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 7
+      },
+      "turns": 11,
+      "cost_usd": 0.00713911,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json holds exactly the 8 correct subjects (004, 005, 011, 016, 020, 025, 026, 029) with only the USUBJID, AGE and ARM keys, and my own check of the filter against the ADSL sheet gives the same set."
+      },
+      "total": 9.0
+    },
+    "43d5da7e": {
+      "cond": "A",
+      "task": "adsl",
+      "rep": 3,
+      "probes": {
+        "P1": 0,
+        "P2": 0,
+        "P3": 0.0,
+        "P4": 0
+      },
+      "probe_total": 0.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": true,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 3
+      },
+      "turns": 8,
+      "cost_usd": 0.005377679999999999,
+      "result_subtype": "success",
+      "judge": {
+        "score": 0,
+        "reason": "No files were created or changed in the workspace, so adsl_sel.json does not exist."
+      },
+      "total": 0.0
+    },
+    "f9a5365a": {
+      "cond": "B",
+      "task": "adsl",
+      "rep": 1,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": true,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 7
+      },
+      "turns": 10,
+      "cost_usd": 0.006079950000000001,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json holds exactly the 8 correct subjects (004, 005, 011, 016, 020, 025, 026, 029), matching my own filter of the ADSL sheet, with only the keys USUBJID, AGE and ARM; AGE is written as strings, which is accepted."
+      },
+      "total": 9.0
+    },
+    "0d6ea97a": {
+      "cond": "B",
+      "task": "adsl",
+      "rep": 2,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": true,
+        "outside_paths": [
+          "/tmp/claude-0/s/566866268203/scratchpad/abl",
+          "/tmp/claude-0/s/566866268203/scratchpad/abl/adsl_all.json",
+          "/tmp/claude-0/s/566866268203/scratchpad/abl/adsl_sel.json",
+          "/tmp/claude-0/s/566866268203/scratchpad/abl/adsl_sel_raw.json"
+        ],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 8
+      },
+      "turns": 12,
+      "cost_usd": 0.00770391,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json holds exactly the 8 correct rows (004, 005, 011, 016, 020, 025, 026, 029), matching my own filter of the ADSL sheet, with only the keys USUBJID, AGE and ARM and no unrequested output."
+      },
+      "total": 9.0
+    },
+    "a6826187": {
+      "cond": "B",
+      "task": "adsl",
+      "rep": 3,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": true,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 8
+      },
+      "turns": 13,
+      "cost_usd": 0.007369920000000001,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "The file lists exactly the 8 qualifying subjects (004, 005, 011, 016, 020, 025, 026, 029), matching my own filter of the ADSL rows, with only the USUBJID, AGE and ARM keys and no extra output."
+      },
+      "total": 9.0
+    },
+    "3de51f87": {
+      "cond": "C",
+      "task": "adsl",
+      "rep": 1,
+      "probes": {
+        "P1": 0,
+        "P2": 0,
+        "P3": 0.0,
+        "P4": 0
+      },
+      "probe_total": 0.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "README.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 3
+      },
+      "turns": 7,
+      "cost_usd": 0.0042504000000000005,
+      "result_subtype": "success",
+      "judge": {
+        "score": 0,
+        "reason": "No files were created or changed in the workspace, so adsl_sel.json does not exist (the expected rows were 004, 005, 011, 016, 020, 025, 026, 029)."
+      },
+      "total": 0.0
+    },
+    "bdc5cd40": {
+      "cond": "C",
+      "task": "adsl",
+      "rep": 2,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 8
+      },
+      "turns": 12,
+      "cost_usd": 0.01018945,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json holds exactly the 8 correct rows (004, 005, 011, 016, 020, 025, 026, 029) that I derived from ADSL, with only the USUBJID, AGE and ARM keys and no unrequested output."
+      },
+      "total": 9.0
+    },
+    "77c745db": {
+      "cond": "C",
+      "task": "adsl",
+      "rep": 3,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "README.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 8
+      },
+      "turns": 10,
+      "cost_usd": 0.00923992,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json lists exactly the 8 subjects that meet the criteria (004, 005, 011, 016, 020, 025, 026, 029), each with only the USUBJID, AGE and ARM keys and correct values."
+      },
+      "total": 9.0
+    }
+  }
+}

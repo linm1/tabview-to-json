@@ -1,0 +1,92 @@
+{
+  "05900be3": {
+    "cond": "A",
+    "task": "tracker",
+    "rep": 1
+  },
+  "f45778da": {
+    "cond": "A",
+    "task": "tracker",
+    "rep": 2
+  },
+  "69147abc": {
+    "cond": "A",
+    "task": "tracker",
+    "rep": 3
+  },
+  "bae9b61b": {
+    "cond": "B",
+    "task": "tracker",
+    "rep": 1
+  },
+  "2254721f": {
+    "cond": "B",
+    "task": "tracker",
+    "rep": 2
+  },
+  "dce3ea68": {
+    "cond": "B",
+    "task": "tracker",
+    "rep": 3
+  },
+  "c617a88c": {
+    "cond": "C",
+    "task": "tracker",
+    "rep": 1
+  },
+  "ed02e2e7": {
+    "cond": "C",
+    "task": "tracker",
+    "rep": 2
+  },
+  "67aed749": {
+    "cond": "C",
+    "task": "tracker",
+    "rep": 3
+  },
+  "ccf4e4ae": {
+    "cond": "A",
+    "task": "adsl",
+    "rep": 1
+  },
+  "a2064608": {
+    "cond": "A",
+    "task": "adsl",
+    "rep": 2
+  },
+  "421b2b76": {
+    "cond": "A",
+    "task": "adsl",
+    "rep": 3
+  },
+  "85c6955c": {
+    "cond": "B",
+    "task": "adsl",
+    "rep": 1
+  },
+  "22b4eb1c": {
+    "cond": "B",
+    "task": "adsl",
+    "rep": 2
+  },
+  "f77c0e53": {
+    "cond": "B",
+    "task": "adsl",
+    "rep": 3
+  },
+  "cce4ec2e": {
+    "cond": "C",
+    "task": "adsl",
+    "rep": 1
+  },
+  "5f308137": {
+    "cond": "C",
+    "task": "adsl",
+    "rep": 2
+  },
+  "c3a30ac8": {
+    "cond": "C",
+    "task": "adsl",
+    "rep": 3
+  }
+}

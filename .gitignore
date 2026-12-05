@@ -34,5 +34,6 @@ temp/
 
 # Claude's & GitHub internal files
 .claude/
-.github/
+.github/*
+!.github/workflows/
 .vscode/

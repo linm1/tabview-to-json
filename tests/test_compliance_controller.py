@@ -5,7 +5,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "evals"))
 
-import compliance_controller
+import pytest
+
+compliance_controller = pytest.importorskip("compliance_controller")  # evals/ is gitignored
 
 
 def test_unknown_xlsm_prompt_set_has_10_unique_runs():

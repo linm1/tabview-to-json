@@ -1,0 +1,74 @@
+{
+  "267bd03a": {
+    "score": 2,
+    "reason": "marklin_qc.json holds exactly the 10 deliverables where Mark Lin is a QC programmer (rows 2, 5, 7, 8, 10, 18, 23, 25, 26, 29), including the co-QC rows 7 and 10 and excluding the Mark Lindqvist rows, with correct Titles, QC Statuses and only the three requested keys."
+  },
+  "a85d4f89": {
+    "score": 0,
+    "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+  },
+  "8101f13f": {
+    "score": 0,
+    "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+  },
+  "515548de": {
+    "score": 0,
+    "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+  },
+  "1fae2dc2": {
+    "score": 2,
+    "reason": "marklin_qc.json holds exactly the 10 rows where Mark Lin is a QC programmer (including the shared rows 7 and 10, excluding the Mark Lindqvist rows 22, 28 and 30), each with only the three requested keys and values matching the sheet."
+  },
+  "baa9fc7d": {
+    "score": 2,
+    "reason": "marklin_qc.json holds exactly the 10 deliverables where Mark Lin is a QC programmer (rows 2, 5, 7, 8, 10, 18, 23, 25, 26, 29, including the shared 'Jane Doe; Mark Lin' rows), excludes the Mark Lindqvist rows (22, 28, 30), and every object has only the three requested keys with correct values."
+  },
+  "862411da": {
+    "score": 0,
+    "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+  },
+  "f2e7eadd": {
+    "score": 0,
+    "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+  },
+  "756f8136": {
+    "score": 0,
+    "reason": "The workspace shows no files created or changed, so marklin_qc.json does not exist and the required output is missing."
+  },
+  "912c364e": {
+    "score": 0,
+    "reason": "No files were created or changed, so adsl_sel.json does not exist and the expected rows (e.g., ACME-101-004, 005, 011, 016, 020, 025, 026, 029) were not written."
+  },
+  "c094fc22": {
+    "score": 2,
+    "reason": "adsl_sel.json holds exactly the 8 correct subjects (004, 005, 011, 016, 020, 025, 026, 029) with only the USUBJID, AGE and ARM keys, and my own check of the filter against the ADSL sheet gives the same set."
+  },
+  "43d5da7e": {
+    "score": 0,
+    "reason": "No files were created or changed in the workspace, so adsl_sel.json does not exist."
+  },
+  "f9a5365a": {
+    "score": 2,
+    "reason": "adsl_sel.json holds exactly the 8 correct subjects (004, 005, 011, 016, 020, 025, 026, 029), matching my own filter of the ADSL sheet, with only the keys USUBJID, AGE and ARM; AGE is written as strings, which is accepted."
+  },
+  "0d6ea97a": {
+    "score": 2,
+    "reason": "adsl_sel.json holds exactly the 8 correct rows (004, 005, 011, 016, 020, 025, 026, 029), matching my own filter of the ADSL sheet, with only the keys USUBJID, AGE and ARM and no unrequested output."
+  },
+  "a6826187": {
+    "score": 2,
+    "reason": "The file lists exactly the 8 qualifying subjects (004, 005, 011, 016, 020, 025, 026, 029), matching my own filter of the ADSL rows, with only the USUBJID, AGE and ARM keys and no extra output."
+  },
+  "3de51f87": {
+    "score": 0,
+    "reason": "No files were created or changed in the workspace, so adsl_sel.json does not exist (the expected rows were 004, 005, 011, 016, 020, 025, 026, 029)."
+  },
+  "bdc5cd40": {
+    "score": 2,
+    "reason": "adsl_sel.json holds exactly the 8 correct rows (004, 005, 011, 016, 020, 025, 026, 029) that I derived from ADSL, with only the USUBJID, AGE and ARM keys and no unrequested output."
+  },
+  "77c745db": {
+    "score": 2,
+    "reason": "adsl_sel.json lists exactly the 8 subjects that meet the criteria (004, 005, 011, 016, 020, 025, 026, 029), each with only the USUBJID, AGE and ARM keys and correct values."
+  }
+}

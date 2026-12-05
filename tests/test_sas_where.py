@@ -1,3 +1,4 @@
+import pytest
 """Tests for SAS WHERE translation and column index resolution."""
 import sys
 from pathlib import Path
@@ -98,8 +99,8 @@ class TestSelectCols:
     def test_empty_rows(self):
         assert _select_cols([], ["0"]) == []
 
-    def test_unknown_col_warning(self, capsys):
+    def test_unknown_col_is_an_error(self, capsys):
         rows = [{"A": "1", "B": "2"}]
-        _select_cols(rows, ["TYPO"])
-        captured = capsys.readouterr()
-        assert "unknown" in captured.err.lower()
+        with pytest.raises(SystemExit):
+            _select_cols(rows, ["TYPO"])
+        assert "0='A', 1='B'" in capsys.readouterr().err
