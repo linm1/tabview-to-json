@@ -29,6 +29,9 @@ CONDS = "ABC"
 REPS = 3
 WORKER, JUDGE = "claude-haiku-5-5", "claude-sonnet-5-5"
 SKILL_DIR = ".claude/skills/tabview-to-json"
+# Narrow allowlist instead of bypassing permissions; anything else is denied and shows in the transcript.
+WORKER_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Skill", "Bash(python:*)", "Bash(python3:*)",
+                "Bash(cd:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(wc:*)", "Bash(jq:*)"]
 POINTER = "A tool for turning spreadsheets and CSV files into JSON is installed in `.claude/skills/tabview-to-json/`.\n"
 CLEAN_ENV = {k: v for k, v in os.environ.items()
              if k not in ("CLAUDECODE", "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD", "CLAUDE_ADDITIONAL_DIRECTORIES")}
@@ -90,7 +93,7 @@ def _one(out: Path, cond: str, task: dict, rep: int, rid: str):
             subprocess.run(
                 ["claude", "-p", task["prompt"], "--model", WORKER, "--output-format", "stream-json", "--verbose",
                  "--setting-sources", "project", "--strict-mcp-config", "--no-session-persistence",
-                 "--permission-mode", "bypassPermissions", "--max-turns", "40"],
+                 "--permission-mode", "dontAsk", "--allowedTools", *WORKER_TOOLS, "--max-turns", "40"],
                 cwd=ws, env=CLEAN_ENV, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=900)
         except subprocess.TimeoutExpired:
             fh.write(json.dumps({"type": "harness", "error": "timeout"}) + "\n")
@@ -166,7 +169,7 @@ def audit(run_dir: Path):
         "opened_md": sorted(opened),
         "skill_invoked": skill_invoked,
         "outside_paths": sorted(set(outside)),
-        "used_cli": bool(re.search(r"-m scripts|extract\.py", script)),
+        "used_cli": bool(re.search(r"-m scripts|extract\.py|run_module\(['\"]scripts", script)),
         "custom_parser": bool(re.search(r"import (pandas|openpyxl|xlrd|zipfile)|from (pandas|openpyxl|xlrd|zipfile)", script)),
         "n_commands": len(commands),
     }
@@ -229,7 +232,8 @@ def packet(task: dict, ws: Path, before: dict) -> str:
 
 JUDGE_PROMPT = """You grade one agent run from its artifacts only. Check the output file against the source sheet yourself.
 Score 2: the requested output file exists, holds exactly the right rows and exactly the requested keys, and nothing unrequested was produced besides harmless helper files.
-Score 1: minor problems (for example one wrong or missing row, extra keys, or a different but valid value format).
+Score 1: minor problems (for example one wrong or missing row, or extra keys).
+A number written as a string ("57") or as a number (57) is equally correct.
 Score 0: output missing, wrong file, or several wrong rows.
 Answer with JSON only: {"score": 0|1|2, "reason": "<one sentence>"}
 
