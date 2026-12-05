@@ -29,9 +29,8 @@ CONDS = "ABC"
 REPS = 3
 WORKER, JUDGE = "claude-haiku-5-5", "claude-sonnet-5-5"
 SKILL_DIR = ".claude/skills/tabview-to-json"
-# Narrow allowlist instead of bypassing permissions; anything else is denied and shows in the transcript.
-WORKER_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Skill", "Bash(python:*)", "Bash(python3:*)",
-                "Bash(cd:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(wc:*)", "Bash(jq:*)"]
+# Batch 1 used a Bash(prefix:*) allowlist; it denied compound commands and voided half the runs.
+WORKER_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Skill", "Bash"]
 POINTER = "A tool for turning spreadsheets and CSV files into JSON is installed in `.claude/skills/tabview-to-json/`.\n"
 CLEAN_ENV = {k: v for k, v in os.environ.items()
              if k not in ("CLAUDECODE", "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD", "CLAUDE_ADDITIONAL_DIRECTORIES")}
@@ -93,7 +92,7 @@ def _one(out: Path, cond: str, task: dict, rep: int, rid: str):
             subprocess.run(
                 ["claude", "-p", task["prompt"], "--model", WORKER, "--output-format", "stream-json", "--verbose",
                  "--setting-sources", "project", "--strict-mcp-config", "--no-session-persistence",
-                 "--permission-mode", "dontAsk", "--allowedTools", *WORKER_TOOLS, "--max-turns", "40"],
+                 "--permission-mode", "acceptEdits", "--allowedTools", *WORKER_TOOLS, "--max-turns", "40"],
                 cwd=ws, env=CLEAN_ENV, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=900)
         except subprocess.TimeoutExpired:
             fh.write(json.dumps({"type": "harness", "error": "timeout"}) + "\n")
