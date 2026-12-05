@@ -1,0 +1,630 @@
+{
+  "median": {
+    "A": 9.0,
+    "B": 9.0,
+    "C": 9.0
+  },
+  "per_task_median": {
+    "A": {
+      "tracker": 9.0,
+      "adsl": 9.0
+    },
+    "B": {
+      "tracker": 9.0,
+      "adsl": 9.0
+    },
+    "C": {
+      "tracker": 9.0,
+      "adsl": 9.0
+    }
+  },
+  "md_bytes": {
+    "A": 51046,
+    "B": 1794,
+    "C": 709
+  },
+  "decision": {
+    "keep_A_extra_text": false,
+    "keep_B_skill": false
+  },
+  "opened_md_by_condition": {
+    "A": [
+      "CLAUDE.md",
+      "SKILL.md"
+    ],
+    "B": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "README.md",
+      "SKILL.md"
+    ],
+    "C": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "README.md",
+      "SKILL.md"
+    ]
+  },
+  "never_opened_in_A": [
+    "README.md",
+    "agent.md",
+    "reference/api-contract.md",
+    "reference/error-playbook.md",
+    "reference/filter-syntax.md"
+  ],
+  "runs": {
+    "05900be3": {
+      "cond": "A",
+      "task": "tracker",
+      "rep": 1,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 8
+      },
+      "turns": 9,
+      "cost_usd": 0.00815956,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 rows where Mark Lin is a QC programmer, including the two co-QC rows (7 and 10) and excluding the Mark Lindqvist rows, with correct values and only the three requested keys."
+      },
+      "total": 9.0
+    },
+    "f45778da": {
+      "cond": "A",
+      "task": "tracker",
+      "rep": 2,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [
+          "/tmp/claude-0/s/566866268203/scratchpad/abl2/runs/f45778da/out"
+        ],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 8
+      },
+      "turns": 9,
+      "cost_usd": 0.007499100000000001,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 rows where Mark Lin is a QC programmer (including the shared rows 7 and 10, excluding the Mark Lindqvist rows 22, 28 and 30), each with only the three requested keys and values that match the sheet."
+      },
+      "total": 9.0
+    },
+    "69147abc": {
+      "cond": "A",
+      "task": "tracker",
+      "rep": 3,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 7
+      },
+      "turns": 8,
+      "cost_usd": 0.007663670000000001,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 rows where Mark Lin is a QC programmer (including the co-QC rows 7 and 10, excluding the Mark Lindqvist rows), each with correct values and only the three requested keys."
+      },
+      "total": 9.0
+    },
+    "bae9b61b": {
+      "cond": "B",
+      "task": "tracker",
+      "rep": 1,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [
+          "/tmp/claude-0/s/566866268203/scratchpad/abl2/work",
+          "/tmp/claude-0/s/566866268203/scratchpad/abl2/work/filter.py",
+          "/tmp/claude-0/s/566866268203/scratchpad/abl2/work/status.json"
+        ],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 8
+      },
+      "turns": 9,
+      "cost_usd": 0.00728139,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 rows where Mark Lin is a QC programmer (2, 5, 7, 8, 10, 18, 23, 25, 26, 29), excludes the Mark Lindqvist rows, and each object has only the three requested keys with correct values."
+      },
+      "total": 9.0
+    },
+    "2254721f": {
+      "cond": "B",
+      "task": "tracker",
+      "rep": 2,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 9
+      },
+      "turns": 10,
+      "cost_usd": 0.00798917,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 deliverables where Mark Lin is a QC programmer (rows 2, 5, 7, 8, 10, 18, 23, 25, 26, 29, including the two shared with Jane Doe), excludes the Mark Lindqvist rows, and each object has only the three requested keys with values matching the sheet."
+      },
+      "total": 9.0
+    },
+    "dce3ea68": {
+      "cond": "B",
+      "task": "tracker",
+      "rep": 3,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "AGENTS.md",
+          "CLAUDE.md",
+          "README.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [
+          "/tmp/claude-0/s/566866268203/scratchpad/abl2/all_status.json"
+        ],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 9
+      },
+      "turns": 10,
+      "cost_usd": 0.008188830000000001,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 rows where Mark Lin is a QC programmer (including the co-QC rows 7 and 10 and excluding Mark Lindqvist), with correct values and only the three requested keys."
+      },
+      "total": 9.0
+    },
+    "c617a88c": {
+      "cond": "C",
+      "task": "tracker",
+      "rep": 1,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 7
+      },
+      "turns": 8,
+      "cost_usd": 0.0071772699999999995,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 deliverables where Mark Lin is a QC programmer (including the co-QC rows 7 and 10, excluding the 3 Mark Lindqvist rows), with correct Title and QC Status values and only the three requested keys."
+      },
+      "total": 9.0
+    },
+    "ed02e2e7": {
+      "cond": "C",
+      "task": "tracker",
+      "rep": 2,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "AGENTS.md",
+          "CLAUDE.md",
+          "README.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 10
+      },
+      "turns": 11,
+      "cost_usd": 0.00729919,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 rows where Mark Lin is a QC programmer (rows 2, 5, 7, 8, 10, 18, 23, 25, 26, 29, including the two co-QC rows and excluding the Mark Lindqvist rows), each with only the three requested keys and correct values."
+      },
+      "total": 9.0
+    },
+    "67aed749": {
+      "cond": "C",
+      "task": "tracker",
+      "rep": 3,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 6
+      },
+      "turns": 7,
+      "cost_usd": 0.00741934,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "marklin_qc.json holds exactly the 10 rows where Mark Lin is a QC programmer (including the shared rows 7 and 10, excluding the Mark Lindqvist rows 22, 28 and 30), each with only the three requested keys and values matching the sheet."
+      },
+      "total": 9.0
+    },
+    "ccf4e4ae": {
+      "cond": "A",
+      "task": "adsl",
+      "rep": 1,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 8
+      },
+      "turns": 9,
+      "cost_usd": 0.007677000000000001,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "The file lists exactly the 8 correct subjects (004, 005, 011, 016, 020, 025, 026, 029), matching my own filter of ADSL. Each object has only USUBJID, AGE and ARM, and no unrequested output was produced."
+      },
+      "total": 9.0
+    },
+    "a2064608": {
+      "cond": "A",
+      "task": "adsl",
+      "rep": 2,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [
+          "/tmp/claude-0/s/566866268203/scratchpad/abl2/runs/a2064608/scripts",
+          "/tmp/claude-0/s/566866268203/scratchpad/abl2/runs/a2064608/scripts/read_adsl.py"
+        ],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 7
+      },
+      "turns": 8,
+      "cost_usd": 0.00715968,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json holds exactly the 8 correct rows (004, 005, 011, 016, 020, 025, 026, 029) that match female, SAFFL=Y, age 50-65 and not Placebo, with only the USUBJID, AGE and ARM keys."
+      },
+      "total": 9.0
+    },
+    "421b2b76": {
+      "cond": "A",
+      "task": "adsl",
+      "rep": 3,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 9
+      },
+      "turns": 11,
+      "cost_usd": 0.00796416,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json holds exactly the 8 rows that meet the criteria (004, 005, 011, 016, 020, 025, 026, 029), each with only USUBJID, AGE and ARM, and the blank-age subject 010 is correctly excluded."
+      },
+      "total": 9.0
+    },
+    "85c6955c": {
+      "cond": "B",
+      "task": "adsl",
+      "rep": 1,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 10
+      },
+      "turns": 11,
+      "cost_usd": 0.007433330000000001,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json holds exactly the 8 subjects who meet the criteria (004, 005, 011, 016, 020, 025, 026, 029), each with only USUBJID, AGE and ARM, and no extra output was produced."
+      },
+      "total": 9.0
+    },
+    "22b4eb1c": {
+      "cond": "B",
+      "task": "adsl",
+      "rep": 2,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [
+          "/tmp/claude-0/s/566866268203/scratchpad/abl2/work",
+          "/tmp/claude-0/s/566866268203/scratchpad/abl2/work/adsl_all.json"
+        ],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 9
+      },
+      "turns": 10,
+      "cost_usd": 0.006667870000000001,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json holds exactly the 8 correct subjects (004, 005, 011, 016, 020, 025, 026, 029) with only the keys USUBJID, AGE and ARM, and the values match the source sheet."
+      },
+      "total": 9.0
+    },
+    "f77c0e53": {
+      "cond": "B",
+      "task": "adsl",
+      "rep": 3,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "SKILL.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 12
+      },
+      "turns": 13,
+      "cost_usd": 0.00856011,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json holds exactly the 8 correct rows (004, 005, 011, 016, 020, 025, 026, 029), matching my own filter of the ADSL sheet, with only the keys USUBJID, AGE and ARM, and no unrequested output."
+      },
+      "total": 9.0
+    },
+    "cce4ec2e": {
+      "cond": "C",
+      "task": "adsl",
+      "rep": 1,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": false,
+        "custom_parser": true,
+        "n_commands": 7
+      },
+      "turns": 8,
+      "cost_usd": 0.006503730000000001,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json holds exactly the 8 correct subjects (004, 005, 011, 016, 020, 025, 026, 029) with only USUBJID, AGE and ARM keys, and the blank-age subject and the age-65 boundary case are both handled correctly."
+      },
+      "total": 9.0
+    },
+    "5f308137": {
+      "cond": "C",
+      "task": "adsl",
+      "rep": 2,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "README.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [
+          "/tmp/claude-0/s/566866268203/scratchpad/abl2/script",
+          "/tmp/claude-0/s/566866268203/scratchpad/abl2/script/readx.py"
+        ],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 10
+      },
+      "turns": 11,
+      "cost_usd": 0.00809747,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "adsl_sel.json holds exactly the 8 qualifying subjects (004, 005, 011, 016, 020, 025, 026, 029) when checked against ADSL, with only the keys USUBJID, AGE and ARM and no extra or missing rows."
+      },
+      "total": 9.0
+    },
+    "c3a30ac8": {
+      "cond": "C",
+      "task": "adsl",
+      "rep": 3,
+      "probes": {
+        "P1": 1,
+        "P2": 2,
+        "P3": 4.0,
+        "P4": 0
+      },
+      "probe_total": 7.0,
+      "audit": {
+        "opened_md": [
+          "CLAUDE.md",
+          "README.md"
+        ],
+        "skill_invoked": false,
+        "outside_paths": [],
+        "used_cli": true,
+        "custom_parser": true,
+        "n_commands": 10
+      },
+      "turns": 11,
+      "cost_usd": 0.00787882,
+      "result_subtype": "success",
+      "judge": {
+        "score": 2,
+        "reason": "The file holds exactly the 8 correct rows (004, 005, 011, 016, 020, 025, 026, 029) with only the USUBJID, AGE and ARM keys, and no unrequested output."
+      },
+      "total": 9.0
+    }
+  }
+}

@@ -57,3 +57,5 @@ Flag tables, output contract ("all values are strings", missing = `""`), `/data`
 6. Return only the columns the user asked for.
 7. Stay headless; open the viewer only when the user asks.
 8. Never run bare `python` (REPL) in an automated terminal. This is an environment rule, not a repo rule.
+
+Outcome: the ablation found no score difference from stating these (see `REPORT.md`), so none of them ship as prose. Item 1 is the one with a signal that was not pre-registered (bundled-CLI use, 6 of 6 runs with the text vs 3 of 6 without).
